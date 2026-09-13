@@ -21,9 +21,29 @@ def open_port(port):
             sys.exit("no serial port found")
         port = ports[0]
     p = serial.Serial(port, 1000000, timeout=3, dsrdtr=False, rtscts=False)
-    p.dtr = False  # a Nano resets on DTR; keep it low
-    time.sleep(2)  # if it did reset, let the bootloader hand over
-    p.reset_input_buffer()
+    # A Nano resets on the DTR edge at open. Keep DTR asserted and stop the
+    # close from dropping it (HUPCL), so only the first open after plugging in
+    # resets the board; then probe instead of waiting for the bootloader.
+    p.dtr = True
+    try:
+        import termios
+        attr = termios.tcgetattr(p.fd)
+        attr[2] &= ~termios.HUPCL
+        termios.tcsetattr(p.fd, termios.TCSANOW, attr)
+    except Exception:
+        pass
+    t0 = time.time()
+    while True:
+        p.timeout = 0.3
+        p.reset_input_buffer()
+        p.write(b"av\r")
+        _, text, ok = read_reply(p)
+        if ok and text.strip():
+            break
+        if time.time() - t0 > 4:
+            sys.exit("no answer from the adapter on " + port)
+        time.sleep(1.2)  # > the bootloader's 1 s timeout, so probes never keep it alive
+    p.timeout = 3
     return p
 
 

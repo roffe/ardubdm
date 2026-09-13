@@ -3,7 +3,9 @@
 CPU32 (MC68332/MC68376, Trionic 5/7/8 ECUs etc.) background debug mode adapter
 on an ATmega328PB. Bit-banged BDM, driven over the serial port.
 
-Build and flash with PlatformIO (`pio run -t upload`). Serial: 1000000 baud 8N1
+Build and flash with PlatformIO (`pio run -t upload`), or take `ardubdm-*.hex`
+from a GitHub release (tag `v*`) or the nightly build artifact and flash it with
+avrdude: `avrdude -c arduino -p m328pb -P /dev/ttyUSB0 -b 115200 -U flash:w:ardubdm-vX.hex`. Serial: 1000000 baud 8N1
 (`BAUD` in `src/main.cpp`). The 16 MHz AVR also divides 2 Mbaud exactly, but
 the Nano's USB-serial bridge (a CDC/ACM device on the board tested) drops bytes
 at that rate, so 1 Mbaud is the practical ceiling.
@@ -16,7 +18,7 @@ register write clocks a bit. Target is 5V CPU32, no level shifting needed.
 | BDM pin | Signal      | Arduino | AVR | Direction                                  |
 |---------|-------------|---------|-----|--------------------------------------------|
 | 1       | DS          | D8      | PB0 | in, unused by CPU32 BDM, wired for other targets |
-| 2       | BERR        | D6      | PD6 | out low / out high / input (`a5`/`a6`/`a7`) |
+| 2       | BERR        | D6      | PD6 | input by default; `a5`/`a6`/`a7` drive low / high / release. Wired to the MCU on the T7 |
 | 3       | GND         | GND     |     |                                            |
 | 4       | BKPT/DSCLK  | D5      | PD5 | out, serial clock while in BDM             |
 | 5       | GND         | GND     |     |                                            |
@@ -36,10 +38,11 @@ BDM header (top view, pin 1 marked on the ECU board):
  9 VDD    10 DSO
 ```
 
-Connecting the cable to an ECU: the T5 and T7 headers are bare 2x4 pins
-carrying BDM pins 3-10, so the plug's red-stripe column hangs off one edge,
-and the two ECUs are rotated relative to each other. bdmtool's README,
-"Connecting", has the idiot-proof version with pictures.
+Connecting the cable to an ECU: the T7 (and T5) carry the same standard
+2x5 header, so the plug goes on 1:1 with the red stripe at pin 1; the two
+ECUs are rotated relative to each other. bdmtool's README, "Connecting",
+has the details. On the T7, BERR is wired to the MCU: the adapter leaves it
+as an input (`bdm_init`), and `a5` really asserts a bus error on the target.
 
 Pin assignment lives in `src/bdm.h`. Keep the six BDM signals on the same port if you move them.
 All ten header pins are wired so the board can serve other BDM flavours later.
