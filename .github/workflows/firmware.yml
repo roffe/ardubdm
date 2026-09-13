@@ -5,9 +5,10 @@ on:
     branches: [master]
     tags: ['v*']
   pull_request:
-  schedule:
-    - cron: '0 3 * * *'   # nightly 03:00 UTC
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -27,12 +28,20 @@ jobs:
           cp .pio/build/ATmega328PB/firmware.hex out/ardubdm-${GITHUB_REF_NAME}.hex
           cp driver/am29prog.bin driver/am28prog.bin out/
           cp tools/bdmcmd.py out/
-      - name: Nightly / CI artifact
+      - name: CI artifact
         uses: actions/upload-artifact@v4
         with:
           name: ardubdm-firmware-${{ github.ref_name }}
           path: out/
           retention-days: 30
+      - name: Nightly pre-release (every push to master)
+        if: github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete nightly --yes --cleanup-tag || true
+          gh release create nightly out/* --prerelease --title "nightly ($(git rev-parse --short HEAD))" \
+            --notes "Built from master commit ${GITHUB_SHA} on $(date -u +%Y-%m-%d)."
       - name: Release on tag
         if: startsWith(github.ref, 'refs/tags/v')
         env:

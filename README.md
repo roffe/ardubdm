@@ -4,7 +4,8 @@ CPU32 (MC68332/MC68376, Trionic 5/7/8 ECUs etc.) background debug mode adapter
 on an ATmega328PB. Bit-banged BDM, driven over the serial port.
 
 Build and flash with PlatformIO (`pio run -t upload`), or take `ardubdm-*.hex`
-from a GitHub release (tag `v*`) or the nightly build artifact and flash it with
+from a GitHub release (tag `v*`) or the rolling `nightly` pre-release (rebuilt on every
+push to master) and flash it with
 avrdude: `avrdude -c arduino -p m328pb -P /dev/ttyUSB0 -b 115200 -U flash:w:ardubdm-vX.hex`. Serial: 1000000 baud 8N1
 (`BAUD` in `src/main.cpp`). The 16 MHz AVR also divides 2 Mbaud exactly, but
 the Nano's USB-serial bridge (a CDC/ACM device on the board tested) drops bytes
