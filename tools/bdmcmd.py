@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Send ardubdm commands from the command line or an interactive prompt.
+
+    tools/bdmcmd.py [-p PORT] cmd [cmd ...]     run commands, print replies
+    tools/bdmcmd.py [-p PORT]                   interactive, one command per line
+
+Replies are printed as the adapter sends them; the flag byte shows as OK or
+ERR. A block dump (mD) is shown as a hex dump, a block write (mS) takes its
+data from a file: "mS00100000 driver/am29prog.bin" (length filled in).
+"""
+import argparse, glob, sys, time
+import serial
+
+FLAG_OK, FLAG_ERR = 0x0d, 0x07
+
+
+def open_port(port):
+    if not port:
+        ports = glob.glob("/dev/ttyACM*") + glob.glob("/dev/ttyUSB*")
+        if not ports:
+            sys.exit("no serial port found")
+        port = ports[0]
+    p = serial.Serial(port, 1000000, timeout=3, dsrdtr=False, rtscts=False)
+    p.dtr = False  # a Nano resets on DTR; keep it low
+    time.sleep(2)  # if it did reset, let the bootloader hand over
+    p.reset_input_buffer()
+    return p
+
+
+def read_reply(p, binary=0):
+    """Read a reply: optional binary bytes, then text lines, then the flag."""
+    data = p.read(binary) if binary else b""
+    if binary and len(data) < binary:
+        return data, "short read: %d of %d bytes" % (len(data), binary), False
+    text = b""
+    while True:
+        b = p.read(1)
+        if not b:
+            return data, text.decode(errors="replace") + " (timeout)", False
+        if b[0] == FLAG_ERR:
+            return data, text.decode(errors="replace"), False
+        if b[0] == FLAG_OK:
+            # CR LF ends a text line; a CR with nothing after it is the OK flag
+            p.timeout, t = 0.05, p.timeout
+            nxt = p.read(1)
+            p.timeout = t
+            if nxt != b"\n":
+                return data, text.decode(errors="replace"), True
+            text += b"\n"
+            continue
+        text += b
+
+
+def hexdump(data, base):
+    for i in range(0, len(data), 16):
+        row = data[i:i + 16]
+        print("%08X  %-48s %s" % (base + i, " ".join("%02X" % b for b in row),
+                                   "".join(chr(b) if 32 <= b < 127 else "." for b in row)))
+
+
+def run(p, line):
+    line = line.strip()
+    if not line:
+        return
+    cmd, _, arg = line.partition(" ")
+    binary = 0
+    if cmd.startswith("mS") and arg:  # block write from a file
+        blob = open(arg, "rb").read()
+        cmd = "%s%04X" % (cmd[:10], len(blob))
+        p.write(cmd.encode() + b"\r" + blob)
+    else:
+        if cmd.startswith("mD"):
+            binary = int(cmd[10:14], 16)
+        p.write(cmd.encode() + b"\r")
+    data, text, ok = read_reply(p, binary)
+    if data:
+        hexdump(data, int(cmd[2:10], 16))
+    text = text.strip()
+    print("%s -> %s%s" % (cmd, text + " " if text else "", "OK" if ok else "ERR"))
+    return ok
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("-p", "--port", help="serial port (default: first ttyACM/ttyUSB)")
+    ap.add_argument("cmd", nargs="*", help="commands; none = interactive")
+    a = ap.parse_args()
+    p = open_port(a.port)
+    if a.cmd:
+        for c in a.cmd:
+            run(p, c)
+        return
+    print("ardubdm on %s, one command per line, Ctrl-D to quit" % p.port)
+    try:
+        while True:
+            run(p, input("> "))
+    except (EOFError, KeyboardInterrupt):
+        print()
+
+
+if __name__ == "__main__":
+    main()

@@ -181,7 +181,27 @@ static bool bdm_write(const uint32_t *addr, uint16_t cmd, uint32_t value)
     return bdm_response == RSP_CMDCMPLTE;
 }
 
+static bool wait_freeze(uint16_t ms);
 uint32_t bdm_nop() { bdm_clk(BDM_NOP); return bdm_response; }
+
+// Run from addr (0 = current PC) and wait up to ms for the target to come
+// back into BDM (BGND instruction or breakpoint). FREEZE must then hold for
+// 200 us: Just4Trionic notes T5 boards flicker it while the CPU runs.
+// Returns D0 through *d0 (unreliable on some targets, see README).
+uint8_t run_wait(uint32_t addr, uint16_t ms, uint32_t *d0)
+{
+    if (run_chip(addr) != TERM_OK) return TERM_ERR;
+    uint32_t t = millis();
+    while (IN_BDM && millis() - t < 5) ;          // FREEZE drops once it is running
+    for (;;) {
+        uint32_t used = millis() - t;
+        if (used >= ms || !wait_freeze(ms - used)) return TERM_ERR;
+        uint8_t stable = 0;
+        while (IN_BDM && stable < 20) { delayMicroseconds(10); stable++; }
+        if (stable == 20) break;
+    }
+    return adreg_read(d0, 0);
+}
 
 // wait up to ms for FREEZE, true if target entered background mode
 static bool wait_freeze(uint16_t ms)
@@ -280,6 +300,8 @@ uint8_t mem_dump(uint32_t *result, uint8_t size)                { return rd(resu
 uint8_t mem_write(uint32_t addr, uint32_t value, uint8_t size)  { return wr(&addr, BDM_WRITE | size, value); }
 uint8_t mem_fill(uint32_t value, uint8_t size)                  { return wr(NULL, BDM_FILL | size, value); }
 
+// Note: on a Trionic 7 register reads come back stale in a way not yet
+// understood (memory reads are exact). Do not rely on them for control flow.
 uint8_t sysreg_read(uint32_t *result, uint8_t reg) { return rd(result, BDM_RSREG | (reg & 0xf), NULL); }
 uint8_t sysreg_write(uint8_t reg, uint32_t value)  { return wr(NULL, BDM_WSREG | (reg & 0xf), value); }
 uint8_t adreg_read(uint32_t *result, uint8_t reg)  { return rd(result, BDM_RDREG | (reg & 0xf), NULL); }

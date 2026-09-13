@@ -13,7 +13,7 @@
 //   pin 10 DSO         -> D2 (PD2)   (IPIPE/DSO, data from target)
 // Order chosen so the PCB routes crossing-free to the header (see kicad/).
 //   pin 1  DS          -> D8 (PB0)   input, unused by CPU32 BDM, wired for other targets
-//   pin 9  VDD         -> A0 (PC0)   input, target power sense
+//   pin 9  VDD         -> A0 (PC0)   analog input, target voltage shown by `as`
 //   pin 3/5 GND
 #define BDM_PORT PORTD
 #define BDM_PIN  PIND
@@ -66,7 +66,6 @@
 #define SREG_DFC 0xf
 
 #define IN_BDM (BDM_PIN & B_FREEZE)
-#define IS_CONNECTED (PINC & _BV(0))   // target VDD present on header pin 9
 #define IS_RUNNING ((BDM_PIN & B_RESET) && !IN_BDM)
 
 void bdm_init();
@@ -81,6 +80,7 @@ uint8_t reset_chip();
 uint8_t restart_chip();
 uint8_t run_chip(uint32_t addr);
 uint8_t step_chip();
+uint8_t run_wait(uint32_t addr, uint16_t ms, uint32_t *d0);   // GO, wait for BGND/FREEZE, read D0
 void bkpt_low();
 void bkpt_high();
 void reset_low();

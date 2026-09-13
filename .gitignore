@@ -8,3 +8,5 @@
 compile_commands.json
 kicad/ardubdm-backups/*
 kicad/production
+__pycache__/
+*.pyc

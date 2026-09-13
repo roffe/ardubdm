@@ -8,6 +8,7 @@
 //  a1..a7          BKPT low/high, RESET low/high, BERR low/high/input
 //  cS cR cs cb     stop / reset / restart (reset into BDM) / step
 //  cr<addr8>       run from addr (00000000 = current PC)
+//  cw<addr8>[<ms4>] run from addr, wait for BGND (2 s, or ms), print D0
 //  mb mw ml <addr8>           read byte/word/long
 //  mz mx mc                   dump next byte/word/long
 //  mB<addr8><v2> mW<addr8><v4> mL<addr8><v8>   write
@@ -20,9 +21,10 @@
 #include <Arduino.h>
 #include "bdm.h"
 
-#define FW_VERSION "0100"
-#define BAUD 1000000 // 16 MHz AVR hits this exactly; CH340/FT232 nanos handle it
+#define FW_VERSION "0102"
+#define BAUD 1000000 // 16 MHz AVR divides this exactly. 2 Mbaud also divides exactly but the Nano USB bridge (CDC/ACM) drops bytes there
 #define CMD_BUF_LEN 32
+#define VREF_MV 5000 // ADC reference = Nano 5 V rail; measure it and adjust for an exact VDD reading
 
 static char cmd_buf[CMD_BUF_LEN];
 static uint32_t dump_us; // firmware time spent in pipelined dumps since last `as`
@@ -61,10 +63,14 @@ static void print_hexln(uint32_t v, uint8_t digits)
   Serial.print("\r\n");
 }
 
-static uint8_t print_result(uint8_t ret, uint32_t v, uint8_t digits)
+// Takes the result by pointer on purpose: with a value argument the compiler
+// may read it before the call that fills it in (argument evaluation order is
+// unspecified, GCC on AVR goes right to left), and every single read then
+// reports the previous command's value.
+static uint8_t print_result(uint8_t ret, const uint32_t *v, uint8_t digits)
 {
   if (ret == TERM_OK)
-    print_hexln(v, digits);
+    print_hexln(*v, digits);
   return ret;
 }
 
@@ -212,8 +218,16 @@ static uint8_t execute()
       Serial.print(FW_VERSION "\r\n");
       return TERM_OK;
     case 's':
+    {
+      // A0 against the Nano's own 5 V rail; VREF_MV is the knob if that rail is off nominal
+      uint16_t mv = (uint32_t)analogRead(A0) * VREF_MV / 1023;
       Serial.print("VDD ");
-      Serial.print(IS_CONNECTED ? 1 : 0);
+      Serial.print(mv / 1000);
+      Serial.write('.');
+      if (mv % 1000 < 100)
+        Serial.write('0');
+      Serial.print(mv % 1000 / 10);
+      Serial.print("V");
       Serial.print(", FREEZE ");
       Serial.print(IN_BDM ? 1 : 0);
       Serial.print(", RESET ");
@@ -230,6 +244,7 @@ static uint8_t execute()
       Serial.print(", DUMPUS "); Serial.print(dump_us); dump_us = 0;
       Serial.print("\r\n");
       return TERM_OK;
+    }
     case 'd':
       if (!IN_BDM)
         return TERM_ERR;
@@ -272,6 +287,11 @@ static uint8_t execute()
       return step_chip();
     case 'r':
       return (alen == 8 && hex2int(&addr, arg, 8)) ? run_chip(addr) : TERM_ERR;
+    case 'w':
+      val = 2000;
+      if ((alen != 8 && alen != 12) || !hex2int(&addr, arg, 8) || (alen == 12 && !hex2int(&val, arg + 8, 4)))
+        return TERM_ERR;
+      return print_result(run_wait(addr, val, &res), &res, 8);
     }
     break;
 
@@ -294,11 +314,11 @@ static uint8_t execute()
     case 'b':
     case 'w':
     case 'l':
-      return alen ? TERM_ERR : print_result(mem_read(&res, addr, size), res, digits);
+      return alen ? TERM_ERR : print_result(mem_read(&res, addr, size), &res, digits);
     case 'z':
     case 'x':
     case 'c':
-      return alen ? TERM_ERR : print_result(mem_dump(&res, size), res, digits);
+      return alen ? TERM_ERR : print_result(mem_dump(&res, size), &res, digits);
     case 'B':
     case 'W':
     case 'L':
@@ -326,9 +346,9 @@ static uint8_t execute()
     switch (cmd)
     {
     case 'r':
-      return alen == 2 ? print_result(sysreg_read(&res, addr), res, 8) : TERM_ERR;
+      return alen == 2 ? print_result(sysreg_read(&res, addr), &res, 8) : TERM_ERR;
     case 'a':
-      return alen == 2 ? print_result(adreg_read(&res, addr), res, 8) : TERM_ERR;
+      return alen == 2 ? print_result(adreg_read(&res, addr), &res, 8) : TERM_ERR;
     case 'W':
       return alen == 10 ? sysreg_write(addr, val) : TERM_ERR;
     case 'A':
