@@ -36,6 +36,11 @@ BDM header (top view, pin 1 marked on the ECU board):
  9 VDD    10 DSO
 ```
 
+Connecting the cable to an ECU: the T5 and T7 headers are bare 2x4 pins
+carrying BDM pins 3-10, so the plug's red-stripe column hangs off one edge,
+and the two ECUs are rotated relative to each other. bdmtool's README,
+"Connecting", has the idiot-proof version with pictures.
+
 Pin assignment lives in `src/bdm.h`. Keep the six BDM signals on the same port if you move them.
 All ten header pins are wired so the board can serve other BDM flavours later.
 The order was picked so the PCB routes to the header without crossings.
