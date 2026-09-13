@@ -22,12 +22,11 @@ jobs:
         run: pip install platformio
       - name: Build
         run: pio run
-      - name: Collect
+      - name: Package
         run: |
           mkdir -p out
-          cp .pio/build/ATmega328PB/firmware.hex out/ardubdm-${GITHUB_REF_NAME}.hex
-          cp driver/am29prog.bin driver/am28prog.bin out/
-          cp tools/bdmcmd.py out/
+          cp .pio/build/ATmega328PB/firmware.hex ardubdm-${GITHUB_REF_NAME}.hex
+          zip -j out/ardubdm-${GITHUB_REF_NAME}.zip ardubdm-${GITHUB_REF_NAME}.hex
       - name: CI artifact
         uses: actions/upload-artifact@v4
         with:
