@@ -1,4 +1,4 @@
-t# ArduBDM
+# ArduBDM
 
 CPU32 (MC68332/MC68376, Trionic 5/7/8 ECUs etc.) background debug mode adapter
 on an ATmega328PB. Bit-banged BDM, driven over the serial port.
