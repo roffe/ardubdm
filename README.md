@@ -1,15 +1,12 @@
 # ArduBDM
 
 CPU32 (MC68332/MC68376, Trionic 5/7/8 ECUs etc.) background debug mode adapter
-on an ATmega328PB. Bit-banged BDM, driven over the serial port.
+on an ATmega328P/PB. Bit-banged BDM, driven over the serial port.
 
 Build and flash with PlatformIO (`pio run -t upload`), or take `ardubdm-*.hex`
 from a GitHub release (tag `v*`) or the rolling `nightly` pre-release (rebuilt on every
 push to master) and flash it with
-avrdude: `avrdude -c arduino -p m328pb -P /dev/ttyUSB0 -b 115200 -U flash:w:ardubdm-vX.hex`. Serial: 1000000 baud 8N1
-(`BAUD` in `src/main.cpp`). The 16 MHz AVR also divides 2 Mbaud exactly, but
-the Nano's USB-serial bridge (a CDC/ACM device on the board tested) drops bytes
-at that rate, so 1 Mbaud is the practical ceiling.
+avrdude: `avrdude -c arduino -p m328pb -P /dev/ttyUSB0 -b 115200 -U flash:w:ardubdm-vX.hex`. 
 
 ## Wiring
 
@@ -63,6 +60,8 @@ VDD enter the inner column directly, DS and GND run on the front.
 The Nano's USB end overhangs the left edge.
 
 ## Serial protocol
+
+Serial: 1000000 baud 8N1 (`BAUD` in `src/main.cpp`). 
 
 - Command: ASCII, terminated with CR (`0x0d`). LF is ignored.
 - Reply: optional text line(s) ending in CRLF, then one flag byte:
@@ -160,10 +159,12 @@ byte-identical to a CombiAdapter read of the same ECU. Full 512 KB dump takes
 loses data). Chip erase, block write (`mS`) and the RAM flash driver (`cw` +
 `driver/am29prog.s`) verified: a full erase, write and verify of the 512 KB
 image takes 25 s with bdmtool, 33 s with a verify dump (the word-by-word
-path took 5 minutes). On a Trionic 5.5 with two AMD 28F010 chips (2026-09-13):
+path took 5 minutes). 
+
+On a Trionic 5.5 with two AMD 28F010 chips (2026-09-13):
 read, chip ID, and the 28F010 RAM driver (`driver/am28prog.s`) verified: erase,
 write and verify of the 256 KB image takes 33 s with bdmtool, with the ECU fed
-15 V. Not yet verified: the PCB.
+15V. Not yet verified: the PCB.
 
 ## Quick start
 
