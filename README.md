@@ -1,6 +1,6 @@
 # ArduBDM
 
-CPU32 (MC68332/MC68376, Trionic 5/7/8 ECUs etc.) background debug mode adapter
+CPU32 (MC68331/MC68332/MC68376/MC68F375, Trionic 5/7/8 ECU) background debug mode adapter
 on an ATmega328P/PB. Bit-banged BDM, driven over the serial port.
 
 Build and flash with PlatformIO (`pio run -t upload`), or take `ardubdm-*.hex`
@@ -242,8 +242,22 @@ delay loop counts are parameters; bdmtool times the test mode and scales
 them so the pulses are really 10 us / 10 ms (on the bench T5.5 the nominal
 counts ran 1.67x slow). Bench-verified on a T5.5.
 
-Build both with `driver/build.sh` (m68k-elf binutils); bdmtool embeds the
-resulting `.bin` files.
+`driver/cmfi/` is the CMFI driver for the MC68F375's on-chip flash (the
+Trionic 8 MCP), vendored unchanged from bdmtoy -- C, not assembly, and the
+only driver here that is not ours. That array has no command interface of its
+own, so the driver times every program and erase pulse itself; its built-in
+parameter tables are CMFI v5.1 at 24 MHz, which is what the MCP runs at after
+bdmtool's setup, so the blob is uploaded as-is and never patched. It runs from
+the MCP's DPTRAM at 0x100000 (mapped by DPTBAR/DPTMCR) with its buffer at
+0x100800, and needs no firmware commands of its own: the host uploads it with
+`mS`, sets its arguments with `rA` and runs it with `cw`, like the other two.
+It takes its command in D0 (4 = init, 1 = write, 2 = sector erase,
+3 = bulk erase) and answers in D0 (1 = ok). Writes are 64-byte aligned, and
+the 256-byte shadow row is addressed as offset 0x40000. See `driver/cmfi/README`.
+Not yet bench-verified.
+
+Build all three with `driver/build.sh` (m68k-elf binutils, plus m68k-elf-gcc
+for the CMFI driver); bdmtool embeds the resulting `.bin` files.
 
 ## Tuning
 

@@ -1,0 +1,17 @@
+CPU32 CMFI (on-chip flash of the MC68F375, the Trionic 8 MCP) program/erase
+driver, vendored unchanged from bdmtoy:
+
+    host_mk2/core/targets/drivers/CPU32/generic/cmfi/
+
+Only link.ld is ours-ish: same as bdmtoy's. The blob's built-in parameters are
+CMFI v5.1 at 24 MHz, which is exactly what the T8 MCP runs at after the setup
+bdmtool applies, so the host uploads it as-is and never patches the tables.
+
+Interface (see the comment block at the top of entry.s):
+  D0 = 4  init      -- must run first, sets up SP at entry+0x7FC
+  D0 = 1  write     -- D1 = words, A0 = array offset, A1 = source buffer
+  D0 = 2  erase     -- D1 = sector bitmask (bit n = 32 KB sector n)
+  D0 = 3  bulk erase
+Every command ends in BGND with the status in D0 (1 = ok, see enum enStatus
+in cmfi.h). Writes must be 64-byte aligned in both offset and length; the
+256-byte shadow row is addressed as offset 0x40000.
