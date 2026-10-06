@@ -5,12 +5,6 @@
 #define MCU_SETTLE_MS 10
 #define ERR_COUNT 255
 
-// 17-bit responses: bit16 = status bit from DSO
-#define RSP_CMDCMPLTE 0x0000ffffUL
-#define RSP_NOTREADY  0x00010000UL
-#define RSP_BERR      0x00010001UL
-#define RSP_ILLEGAL   0x0001ffffUL
-
 // DSCLK half-period pad in CPU cycles. 0 gives about 1 MHz DSCLK with the loop
 // overhead; the CPU32 limit is fsys/2, so an 8 MHz target has 4x margin.
 // Raise it (16 = 1 us, known good on a Trionic 7) if a target misreads.
@@ -80,10 +74,13 @@ static void bdm_clk(uint16_t value)
     bdm_response = ((uint32_t)status << 16) | in;
 }
 
-// Resync the serial interface to a frame boundary after an error.
+// Resync the serial interface to a frame boundary after an error. Keeps the
+// failing frame's response in bdm_response for the error line, not the NOPs'.
 static void bdm_clear()
 {
+    uint32_t failed = bdm_response;
     for (uint8_t i = 0; i < 4; i++) bdm_clk(BDM_NOP);
+    bdm_response = failed;
     uint8_t n = 64;
     while (n-- && bdm_bit(0)) ;
     n = 64;

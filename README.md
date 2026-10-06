@@ -1,9 +1,12 @@
 # ArduBDM
 
+![ArduBDM](ardubdm.jpg)
+
 CPU32 (MC68331/MC68332/MC68376/MC68F375, Trionic 5/7/8 ECU) background debug mode adapter
 on an ATmega328P/PB. Bit-banged BDM, driven over the serial port.
 
-Build and flash with PlatformIO (`pio run -t upload`), or take `ardubdm-*.hex`
+Build with `make` (`make clean` to start over; both wrap PlatformIO), flash
+with `pio run -t upload`, or take `ardubdm-*.hex`
 from a GitHub release (tag `v*`) or the rolling `nightly` pre-release (rebuilt on every
 push to master) and flash it with
 avrdude: `avrdude -c arduino -p m328pb -P /dev/ttyUSB0 -b 115200 -U flash:w:ardubdm-vX.hex`. 
@@ -36,11 +39,16 @@ BDM header (top view, pin 1 marked on the ECU board):
  9 VDD    10 DSO
 ```
 
-Connecting the cable to an ECU: the T7 (and T5) carry the same standard
-2x5 header, so the plug goes on 1:1 with the red stripe at pin 1; the two
-ECUs are rotated relative to each other. bdmtool's README, "Connecting",
-has the details. On the T7, BERR is wired to the MCU: the adapter leaves it
-as an input (`bdm_init`), and `a5` really asserts a bus error on the target.
+Connecting the cable to an ECU: the T7 carries the full standard 2x5 header,
+so the plug goes on 1:1 with the red stripe at pin 1. The T5 has a 2x4 header
+without pins 1 (DS) and 2 (BERR): plug holes 1 and 2, the column at the red
+stripe, stay empty and holes 3-10 go on the pins. The two ECUs are rotated
+relative to each other. bdmtool's README, "Connecting", has the details. On
+the T7, BERR is wired to the MCU: the adapter leaves it as an input
+(`bdm_init`), and `a5` really asserts a bus error on the target. The T5 has
+no BERR on the header, so `a5`-`a7` do nothing there; a bus cycle stuck
+waiting for DSACK is only ended by the CPU's internal bus monitor (bdmtool's
+prep turns it on) or by `cs`.
 
 Pin assignment lives in `src/bdm.h`. Keep the six BDM signals on the same port if you move them.
 All ten header pins are wired so the board can serve other BDM flavours later.
@@ -68,14 +76,18 @@ Serial: 1000000 baud 8N1 (`BAUD` in `src/main.cpp`).
   `0x0d` = OK, `0x07` = error.
 - All numbers are hex, fixed width: `addr8` = 8 digits, `v2`/`v4`/`v8` = 2/4/8 digits, `n2` = 2 digits.
 - Max command length 31 characters.
-- When a `c`, `m` or `r` command fails (block transfers excepted) a line
-  `err not in BDM` or `err last response xxxxx` precedes the `0x07` flag.
+- When a `c`, `m` or `r` command fails (block transfers excepted) one `err`
+  line precedes the `0x07` flag. FREEZE low: `err no target power, VDD x.xxV`
+  (VDD below `VDD_MIN_MV`, 4.0 V), else `err target in reset` (RESET low), else
+  `err not in BDM`. FREEZE high: the failing frame's response, named
+  `err bus error` (`10001`), `err not ready` (`10000`, timed out) or
+  `err illegal command` (`1FFFF`), otherwise `err last response xxxxx`.
 
 ### `a` adapter
 
 | Command | Action | Reply |
 |---------|--------|-------|
-| `av` | firmware version | `0102` |
+| `av` | firmware version | `0103` |
 | `as` | pin status and transfer statistics | `VDD 4.98V, FREEZE x, RESET x, BKPT x, DSO x, GAP n, RETRIES n, DUMPUS n` |
 | `ad` | clock one NOP frame, print its raw 17-bit response (diagnostics) | `xxxxx` |
 | `a1` | drive BKPT low | |
@@ -268,7 +280,7 @@ target misreads.
 
 ## Troubleshooting
 
-Raw 17-bit responses (`ad`, or the `err last response` line): bit 16 is the
+Raw 17-bit responses (`ad`, or the `err` line of a failed command): bit 16 is the
 status bit. `0FFFF` = command complete, `10000` = not ready, `10001` = bus
 error (bad address or no memory there), `1FFFF` = illegal command. Anything
 else with bit 16 clear is data.
@@ -281,6 +293,10 @@ else with bit 16 clear is data.
   `cw`) with the value of the *previous* read: a C argument-evaluation-order
   bug in the reply printer, not the target. Update if `ml` of a known address
   answers with the last thing you read.
+- Firmware before 0103 printed `err last response` after the resync had
+  overwritten it, so it showed a resync NOP's answer, never the failing frame.
+- `err no target power` on an ECU whose header has no VDD pin: A0 floats, so
+  ignore it there and go by `as`.
 - A write to an address with no chip select (for example the 29F unlock
   address 0xAAAA on a T5.5 prepped for 28F010 chips, whose CS1/CS2 start at
   0x40000) never gets DSACK; with the bus monitor off the CPU hangs in that
@@ -300,6 +316,6 @@ else with bit 16 clear is data.
 ## Not implemented
 
 - Trionic flash dump / erase / program groups (`f`, `T`). Need the T5/T7/T8 bootloader blobs.
-- VDD is only reported by `as` (measured against the Nano's 5 V rail, `VREF_MV` in
-  `src/main.cpp` calibrates it); commands do not refuse to run without target power.
+- VDD (measured against the Nano's 5 V rail, `VREF_MV` in `src/main.cpp`
+  calibrates it) only explains a failed command; commands do not check it first.
 - DS is wired to D8 but not used.

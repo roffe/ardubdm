@@ -10,3 +10,4 @@ kicad/ardubdm-backups/*
 kicad/production
 __pycache__/
 *.pyc
+ardubdm.code-workspace

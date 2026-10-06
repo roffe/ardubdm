@@ -35,6 +35,12 @@
 #define TERM_OK  13
 #define TERM_ERR 7
 
+// 17-bit responses: bit16 = status bit from DSO
+#define RSP_CMDCMPLTE 0x0000ffffUL
+#define RSP_NOTREADY  0x00010000UL
+#define RSP_BERR      0x00010001UL
+#define RSP_ILLEGAL   0x0001ffffUL
+
 // BDM command words
 #define BDM_NOP   0x0000
 #define BDM_GO    0x0c00

@@ -21,10 +21,11 @@
 #include <Arduino.h>
 #include "bdm.h"
 
-#define FW_VERSION "0102"
+#define FW_VERSION "0103"
 #define BAUD 1000000 // 16 MHz AVR divides this exactly. 2 Mbaud also divides exactly but the Nano USB bridge (CDC/ACM) drops bytes there
 #define CMD_BUF_LEN 32
 #define VREF_MV 5000 // ADC reference = Nano 5 V rail; measure it and adjust for an exact VDD reading
+#define VDD_MIN_MV 4000 // below this a failed command blames target power (CPU32 needs 4.5 V; slack for the reference)
 
 static char cmd_buf[CMD_BUF_LEN];
 static uint32_t dump_us; // firmware time spent in pipelined dumps since last `as`
@@ -72,6 +73,50 @@ static uint8_t print_result(uint8_t ret, const uint32_t *v, uint8_t digits)
   if (ret == TERM_OK)
     print_hexln(*v, digits);
   return ret;
+}
+
+// A0 against the Nano's own 5 V rail; VREF_MV is the knob if that rail is off nominal
+static uint16_t vdd_mv() { return (uint32_t)analogRead(A0) * VREF_MV / 1023; }
+
+static void print_vdd()
+{
+  uint16_t mv = vdd_mv();
+  Serial.print("VDD ");
+  Serial.print(mv / 1000);
+  Serial.write('.');
+  if (mv % 1000 < 100)
+    Serial.write('0');
+  Serial.print(mv % 1000 / 10);
+  Serial.print("V");
+}
+
+// Why a c/m/r command failed, most basic cause first (as BD32 does).
+static void print_error()
+{
+  if (!IN_BDM)
+  {
+    if (vdd_mv() < VDD_MIN_MV)
+    {
+      Serial.print("err no target power, ");
+      print_vdd();
+    }
+    else if (!(BDM_PIN & B_RESET))
+      Serial.print("err target in reset");
+    else
+      Serial.print("err not in BDM");
+  }
+  else if (bdm_last_response() == RSP_BERR)
+    Serial.print("err bus error");
+  else if (bdm_last_response() == RSP_NOTREADY)
+    Serial.print("err not ready");
+  else if (bdm_last_response() == RSP_ILLEGAL)
+    Serial.print("err illegal command");
+  else
+  {
+    Serial.print("err last response ");
+    print_hex(bdm_last_response(), 5);
+  }
+  Serial.print("\r\n");
 }
 
 static uint8_t regs_display()
@@ -219,15 +264,7 @@ static uint8_t execute()
       return TERM_OK;
     case 's':
     {
-      // A0 against the Nano's own 5 V rail; VREF_MV is the knob if that rail is off nominal
-      uint16_t mv = (uint32_t)analogRead(A0) * VREF_MV / 1023;
-      Serial.print("VDD ");
-      Serial.print(mv / 1000);
-      Serial.write('.');
-      if (mv % 1000 < 100)
-        Serial.write('0');
-      Serial.print(mv % 1000 / 10);
-      Serial.print("V");
+      print_vdd();
       Serial.print(", FREEZE ");
       Serial.print(IN_BDM ? 1 : 0);
       Serial.print(", RESET ");
@@ -377,15 +414,7 @@ void loop()
     uint8_t ret = cmd_len >= 2 ? execute() : TERM_ERR;
     // say why, except after block transfers where the byte count is the contract
     if (ret != TERM_OK && strchr("cmr", cmd_buf[0]) && !(cmd_buf[0] == 'm' && strchr("SD", cmd_buf[1])))
-    {
-      if (!IN_BDM)
-        Serial.print("err not in BDM\r\n");
-      else
-      {
-        Serial.print("err last response ");
-        print_hexln(bdm_last_response(), 5);
-      }
-    }
+      print_error();
     Serial.write(ret);
     cmd_len = 0;
   }
