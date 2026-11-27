@@ -21,8 +21,10 @@
 #include <Arduino.h>
 #include "bdm.h"
 
-#define FW_VERSION "0103"
+#define FW_VERSION "0104"
 #define BAUD 1000000 // 16 MHz AVR divides this exactly. 2 Mbaud also divides exactly but the Nano USB bridge (CDC/ACM) drops bytes there
+#define ADDON_BAUD 250000 // saabdiag expansion jack: its RS-232 driver is only specified to 250 kbps
+#define P_ADDON 9 // v2 board pulls D9 low while the saabdiag jack powers it; floats high on v1 boards and bare Nanos
 #define CMD_BUF_LEN 32
 #define VREF_MV 5000 // ADC reference = Nano 5 V rail; measure it and adjust for an exact VDD reading
 #define VDD_MIN_MV 4000 // below this a failed command blames target power (CPU32 needs 4.5 V; slack for the reference)
@@ -398,7 +400,8 @@ static uint8_t execute()
 
 void setup()
 {
-  Serial.begin(BAUD);
+  pinMode(P_ADDON, INPUT_PULLUP);
+  Serial.begin(digitalRead(P_ADDON) ? BAUD : ADDON_BAUD);
   Serial.setTimeout(1000); // block write: give up if the host stalls
   bdm_init();
 }
