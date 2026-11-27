@@ -11,3 +11,9 @@ kicad/production
 __pycache__/
 *.pyc
 ardubdm.code-workspace
+kicad_v*/fab
+kicad_v*/*.dsn
+kicad_v*/*.ses
+kicad_v*/freerouting.log
+kicad_v*/*-drc.json
+kicad_v*/*-backups

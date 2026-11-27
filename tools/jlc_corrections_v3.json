@@ -1,0 +1,642 @@
+{
+ "C1": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C10": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C11": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C12": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C38523",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C13": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C38523",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C14": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C19702",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C15": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C16": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C17": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C18": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C19": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C2": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C20": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C3": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C4": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C5": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C6": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C7": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C8": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "C9": {
+  "delta": 0,
+  "fit_mm": 0.075,
+  "fp": "C_0603_1608Metric",
+  "jlc_package": "C0603",
+  "lcsc": "C14663",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "D1": {
+  "cathode": "JLC pin 2",
+  "delta": 0,
+  "fit_mm": 0.113,
+  "fp": "LED_0805_2012Metric",
+  "jlc_package": "LED0805-R-RD",
+  "lcsc": "C2297",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "D2": {
+  "cathode": "JLC pin 2",
+  "delta": 0,
+  "fit_mm": 0.037,
+  "fp": "LED_0603_1608Metric",
+  "jlc_package": "LED-SMD_L1.6-W0.8-R-RD",
+  "lcsc": "C2286",
+  "origin_mm": [
+   -0.0,
+   -0.0
+  ],
+  "pads": 2
+ },
+ "D3": {
+  "cathode": "JLC pin 2",
+  "delta": 0,
+  "fit_mm": 0.037,
+  "fp": "LED_0603_1608Metric",
+  "jlc_package": "LED-SMD_L1.6-W0.8-R-RD",
+  "lcsc": "C2286",
+  "origin_mm": [
+   -0.0,
+   -0.0
+  ],
+  "pads": 2
+ },
+ "D4": {
+  "cathode": "JLC pin 2",
+  "delta": 0,
+  "fit_mm": 0.037,
+  "fp": "LED_0603_1608Metric",
+  "jlc_package": "LED-SMD_L1.6-W0.8-R-RD",
+  "lcsc": "C2286",
+  "origin_mm": [
+   -0.0,
+   -0.0
+  ],
+  "pads": 2
+ },
+ "J1": {
+  "delta": 90,
+  "fit_mm": 0.0,
+  "fp": "IDC-Header_2x05_P2.54mm_Vertical",
+  "jlc_package": "CONN-TH_10P-P2.54_DC3-2.54-10PAS",
+  "lcsc": "C2977596",
+  "origin_mm": [
+   1.27,
+   5.08
+  ],
+  "pads": 10
+ },
+ "J2": {
+  "delta": 0,
+  "fit_mm": 0.0,
+  "fp": "USB_C_Receptacle_HRO_TYPE-C-31-M-12",
+  "jlc_package": "USB-C_SMD-TYPE-C-31-M-12_1",
+  "lcsc": "C165948",
+  "origin_mm": [
+   0.0,
+   -1.571
+  ],
+  "pads": 8
+ },
+ "Q1": {
+  "delta": 180,
+  "fit_mm": 0.083,
+  "fp": "SOT-23",
+  "jlc_package": "SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR",
+  "lcsc": "C8545",
+  "origin_mm": [
+   0.021,
+   -0.0
+  ],
+  "pads": 3
+ },
+ "R1": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C25804",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R10": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C25803",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R11": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C22935",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R12": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C23186",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R13": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C23186",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R14": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C21190",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R15": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C21190",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R16": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C25804",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R17": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C21190",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R18": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C21190",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R2": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C22775",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R3": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C25804",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R4": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C21190",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R5": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C25803",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R6": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C22775",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R7": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C25803",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R8": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C25803",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "R9": {
+  "delta": 0,
+  "fit_mm": 0.072,
+  "fp": "R_0603_1608Metric",
+  "jlc_package": "R0603",
+  "lcsc": "C25819",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "S1": {
+  "delta": 0,
+  "fit_mm": 0.04,
+  "fp": "SW_SPST_TS-1088-xR020",
+  "jlc_package": "SW-SMD_L3.9-W3.0-P4.45",
+  "lcsc": "C720477",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
+ "U1": {
+  "delta": 180,
+  "fit_mm": 0.213,
+  "fp": "SOT-23-6",
+  "jlc_package": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+  "lcsc": "C7843",
+  "origin_mm": [
+   -0.0,
+   -0.0
+  ],
+  "pads": 6
+ },
+ "U2": {
+  "delta": 180,
+  "fit_mm": 0.213,
+  "fp": "SOT-23-6",
+  "jlc_package": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+  "lcsc": "C7843",
+  "origin_mm": [
+   -0.0,
+   -0.0
+  ],
+  "pads": 6
+ },
+ "U3": {
+  "delta": 180,
+  "fit_mm": 0.213,
+  "fp": "SOT-23-6",
+  "jlc_package": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+  "lcsc": "C7843",
+  "origin_mm": [
+   -0.0,
+   -0.0
+  ],
+  "pads": 6
+ },
+ "U4": {
+  "delta": 180,
+  "fit_mm": 0.213,
+  "fp": "SOT-23-6",
+  "jlc_package": "SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR",
+  "lcsc": "C7843",
+  "origin_mm": [
+   -0.0,
+   -0.0
+  ],
+  "pads": 6
+ },
+ "U5": {
+  "delta": 90,
+  "fit_mm": 0.219,
+  "fp": "TQFP-32_7x7mm_P0.8mm",
+  "jlc_package": "TQFP-32_L7.0-W7.0-P0.80-LS9.0-BL",
+  "lcsc": "C14877",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 32
+ },
+ "U6": {
+  "delta": 90,
+  "fit_mm": 0.038,
+  "fp": "WCH_QFN-16-1EP_3x3mm_P0.5mm_EP1.8x1.8mm",
+  "jlc_package": "TQFN-16_L3.0-W3.0-P0.50-BL-EP1.7",
+  "lcsc": "C2846043",
+  "origin_mm": [
+   -0.0,
+   -0.0
+  ],
+  "pads": 17
+ },
+ "Y1": {
+  "delta": 0,
+  "fit_mm": 0.0,
+  "fp": "Crystal_SMD_3225-4Pin_3.2x2.5mm",
+  "jlc_package": "CRYSTAL-SMD_4P-L3.2-W2.5-BL",
+  "lcsc": "C13738",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 4
+ }
+}
