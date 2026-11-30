@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """render3d.py [kicad_dir]: 3D renders of a board with every part on it, into that folder (kicad_v2/ by default, the README shows them).
 
-The board file is left alone: the models its footprints lack are added to a temporary copy. The PJ-320A jack is JLCPCB's
-own model from the EasyEDA library (fetched once into kicad_v2/ardubdm.3dshapes), everything else comes from KiCad's library."""
+The board file is left alone: the models v2's footprints lack are added to a temporary copy. The PJ-320A jack is JLCPCB's
+own model from the EasyEDA library (fetched once into kicad_v2/ardubdm.3dshapes), everything else comes from KiCad's library.
+v3 carries its models in the board (gen_v3.py)."""
 import os, subprocess, sys, tempfile, urllib.request
 import pcbnew
 
@@ -12,8 +13,6 @@ SHAPES = os.path.join(ROOT, 'kicad_v2/ardubdm.3dshapes')
 JLC = {'C2884926.step': 'e6c15fdc88f14d029d0a504af5c1cbf5'}      # EasyEDA 3D model uuid of that LCSC part
 MODELS = {'J2': os.path.join(SHAPES, 'C2884926.step')}
 LIB = '${KICAD10_3DMODEL_DIR}/'
-USB_MODELS = {'J2': LIB + 'Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal.step',    # KiCad has no HRO TYPE-C-31-M-12 or WCH QFN model:
-              'U6': LIB + 'Package_DFN_QFN.3dshapes/QFN-16-1EP_3x3mm_P0.5mm_EP1.7x1.7mm.step'}                     # parts with the same land pattern stand in
 FIT = {'J2': ((-1.25, 0, 2.5), (0, 0, 90))}     # offset mm, rotation deg: the jack model has its mouth at -y and its middle at z = 0
 NOT_FITTED = ('J3',)
 VIEWS = {'jack': ['--perspective', '--rotate', '-55,0,-30', '--zoom', '1.1', '-w', '1800', '-h', '1300'],
@@ -35,13 +34,18 @@ def main(out):
 
     for ref in NOT_FITTED:
         board.FindFootprintByReference(ref).Models().clear()
-    for ref, path in (MODELS if jack else USB_MODELS).items():
+    for ref, path in (MODELS if jack else {}).items():
         m = pcbnew.FP_3DMODEL()
         m.m_Filename = path
-        if jack and ref in FIT:
+        if ref in FIT:
             m.m_Offset, m.m_Rotation = (pcbnew.VECTOR3D(*v) for v in FIT[ref])
         models = board.FindFootprintByReference(ref).Models()
         models.clear(); models.push_back(m)
+    for fp in board.GetFootprints():    # the copy is rendered from a temporary folder
+        ms = list(fp.Models()); fp.Models().clear()
+        for m in ms:
+            m.m_Filename = m.m_Filename.replace('${KIPRJMOD}', os.path.abspath(out))
+            fp.Models().push_back(m)
 
     env = {k: v for k, v in os.environ.items() if k not in ('DISPLAY', 'WAYLAND_DISPLAY')}
     with tempfile.TemporaryDirectory() as tmp:

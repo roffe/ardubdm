@@ -128,6 +128,23 @@ for y, ref, col, k, r, name in [(1.5, 'D1', 'green', 'USB_ACT', 'R14', 'USB'), (
 R('1k', 'FREEZE_A', 'LED_BDM', ref='R18', at=(AX, 6.6))
 LED('red', 'LED_BDM', 'GND', ref='D4', at=(AX, 4.6))
 
+# 3D models (file, offset mm with y up, rotation deg) the library footprints lack; None takes the model off.
+# J2 is JLC's own model of C165948, fitted on its pegs and shell legs. KiCad has no WCH QFN model: one with the same land stands in.
+MODELS = {'J2': ('${KIPRJMOD}/ardubdm.3dshapes/C165948.step', (0, -1.05, 0), (0, 0, 180)),
+          'U6': ('${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/QFN-16-1EP_3x3mm_P0.5mm_EP1.7x1.7mm.step', (0, 0, 0), (0, 0, 0)),
+          'J3': None}   # ISP holes, no header fitted
+
+def set_models(path):
+    import pcbnew
+    brd = pcbnew.LoadBoard(path)
+    for ref, spec in MODELS.items():
+        ms = brd.FindFootprintByReference(ref).Models(); ms.clear()
+        if spec:
+            m = pcbnew.FP_3DMODEL(); m.m_Filename = spec[0]
+            m.m_Offset, m.m_Rotation = pcbnew.VECTOR3D(*spec[1]), pcbnew.VECTOR3D(*spec[2])
+            ms.push_back(m)
+    pcbnew.SaveBoard(path, brd)
+
 def tidy_vias(path):
     """freerouting puts power nets on the 0.5 mm via of the hand routes and KiCad gives them the power class's 0.4 mm drill"""
     import pcbnew
@@ -155,6 +172,7 @@ if __name__ == '__main__':
     fresh = not os.path.exists(routes) or os.environ.get('REROUTE') in ('1', 'local')
     route = '--no-route' not in sys.argv
     path = K.build_pcb(main, OUT, FPLIB, route=route, freerouting=FREEROUTING, passes=os.environ.get('ROUTE_PASSES', '30'), routes=routes)
+    set_models(path)
     if route:
         if fresh:
             tidy_vias(path)
