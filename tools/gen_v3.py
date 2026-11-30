@@ -49,7 +49,7 @@ main = board('main', 'ardubdm', 'ArduBDM v3: ATmega328P, isolated CPU32 BDM fron
              notes=['Every BDM line goes through a dual supply translator (VCCA = 5 V from USB, VCCB = target VDD on header pin 9). With either supply at 0 V both its ports are high impedance: the adapter cannot feed an ECU that is off and an ECU cannot feed the adapter.',
                     'DSI turns round with FREEZE: driven only while the target is in BDM, released for IFETCH when it runs. BKPT is always driven, high while the MCU resets or is unprogrammed (R1).',
                     'DS (1) and BERR (2) are not connected: no CPU32 BDM tool uses them.',
-                    'USB: CH343P, class CDC (no driver on Windows 10+, macOS, Linux), 5 V I/O. DTR resets the MCU through C20 like a Nano. DSR and CTS are tied low (always ready): they carry ground from the exposed pad out to the pour. PB1 floats, so the firmware runs the UART at 1 Mbaud.',
+                    'USB: CH343P, class CDC (no driver on Windows 10+, macOS, Linux), 5 V I/O. DTR resets the MCU through C20 like a Nano, D5 clamps RESET to 5 V when DTR is released. DSR and CTS are tied low (always ready): they carry ground from the exposed pad out to the pour. PB1 floats, so the firmware runs the UART at 1 Mbaud.',
                     'LEDs: USB on ACT# (lit once the host has configured it), RX and TX on the UART lines (lit while a line is low), BDM on FREEZE (lit while the target is halted in background mode).',
                     'J3 is AVR ISP (not fitted), for the bootloader. Fuses: lfuse 0xFF, hfuse 0xDE, efuse 0xFD (16 MHz crystal, 512 byte optiboot, BOD 2.7 V).'])
 
@@ -64,6 +64,8 @@ P('Device:Crystal_GND24', '16MHz', {'1': 'XT1', '3': 'XT2', '2': 'GND', '4': 'GN
   mpn='X322516MLB4SI', ref='Y1', rot=90, at=S(27.7, 8.9))
 C('12pF', 'XT1', ref='C12', at=S(27.7, 5.6)); C('12pF', 'XT2', ref='C13', at=S(27.7, 4.0))
 R('10k', 'NRST', '+5V', ref='R16', at=S(21.0, 18.5))
+# C20 kicks RESET to ~10 V when DTR is released, and a 328P that sees that inside its 65 ms start-up never boots
+P('Device:D', '1N4148WS', {'A': 'NRST', 'K': '+5V'}, 'Diode_SMD:D_SOD-323', lcsc='C2128', ref='D5', rot=180, at=(23.0, 21.0))
 P('Connector_Generic:Conn_02x03_Odd_Even', 'ISP', {'1': 'MISO', '2': '+5V', '3': 'SCK', '4': 'MOSI', '5': 'NRST', '6': 'GND'},
   'Connector_PinHeader_2.54mm:PinHeader_2x03_P2.54mm_Vertical', ref='J3', rot=90, at=(16.0, 19.3))
 FLAG('GND'); FLAG('+5V'); FLAG('VDD')

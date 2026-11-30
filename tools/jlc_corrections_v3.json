@@ -291,6 +291,19 @@
   ],
   "pads": 2
  },
+ "D5": {
+  "cathode": "JLC pin 1",
+  "delta": 0,
+  "fit_mm": 0.122,
+  "fp": "D_SOD-323",
+  "jlc_package": "SOD-323_L1.8-W1.3-LS2.5-RD",
+  "lcsc": "C2128",
+  "origin_mm": [
+   -0.0,
+   0.0
+  ],
+  "pads": 2
+ },
  "J1": {
   "delta": 90,
   "fit_mm": 0.0,
