@@ -148,14 +148,22 @@ have names, not numbers). The box header's key faces the MCU, like v1.
 `kicad_v3/` is v2's MCU and BDM front end with USB on the board instead of
 the saabdiag jack: USB-C on the left edge, a CH343P USB-UART, a reset button
 and LED's. 65.5 x 22.6 mm, two layers, every part from JLC except the ISP
-header. Not built or tested yet.
+header. Built and tested 2026-11-30: T7 read, write and verify, T5.5 read and
+flash with verify.
 
 The CH343P is a class CDC device, so it needs no driver on Windows 10+, macOS
 or Linux, and it has no latency timer, so short replies come back at once (an
 FTDI holds them up to 16 ms). It runs its I/O on the same 5 V as the MCU.
-DTR resets the MCU through C20 like a Nano: bdmtool's DTR pulse on connect
-works as before, and with optiboot on it the firmware updates over USB
-(bdmtool's Firmware menu, avrdude `-c arduino -b 115200`). PB1 floats, so the
+DTR resets the MCU through C20 like a Nano. The DTR pulse has to last past the
+AVR's 65 ms start-up delay: release it earlier and the board streams zeros
+instead of booting (60 ms fails, 80 ms works). bdmtool 3.0.13 and older pulse
+10 ms and can't connect to a v3. The cause is C20 kicking RESET to about
+10 V when DTR is released (the 328P has no clamp diode on RESET): a diode
+from RESET to +5V, cathode on +5V, fixes it for any pulse length. Bench-tested
+with a 1N5817 standing in J3 pins 5 (RESET) and 2 (+5V). The board has it
+as D5 (1N4148WS) since 2026-11-30, boards from the first order don't. With
+optiboot on it the firmware updates over USB (bdmtool's Firmware menu, avrdude
+`-c arduino -b 115200`). PB1 floats, so the
 firmware runs at 1 Mbaud. DSR and CTS are tied low (always ready): they carry
 ground from the chip's exposed pad out to the pour.
 
@@ -176,6 +184,19 @@ avrdude -c usbasp -p m328p -U lfuse:w:0xFF:m -U hfuse:w:0xDE:m -U efuse:w:0xFD:m
 ```
 
 After that the firmware goes in over USB like on a Nano.
+
+USB strings: out of the box the CH343P says "USB Single Serial" and no
+manufacturer. `tools/ch343cfg.py` writes product "ArduBDM" and manufacturer
+"roffe.nu" into its EEPROM (and the chip's own serial number into the serial
+string, so it stays). It saves the old EEPROM to `ch343-<serial>.bin` first,
+`--read` only shows it, `--image FILE` writes a saved one back. Replug after.
+It needs pyusb and write access to the USB device:
+
+```
+echo 'ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="1a86", ATTR{idProduct}=="55d3", GROUP="uucp", MODE="0660", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/71-ch343.rules
+sudo udevadm control --reload
+python3 tools/ch343cfg.py
+```
 
 Regenerating:
 
