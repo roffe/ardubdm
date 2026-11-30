@@ -17,3 +17,4 @@ kicad_v*/*.ses
 kicad_v*/freerouting.log
 kicad_v*/*-drc.json
 kicad_v*/*-backups
+ch343-*.bin
