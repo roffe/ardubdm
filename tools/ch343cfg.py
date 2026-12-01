@@ -89,8 +89,11 @@ def main():
     ap.add_argument("--image", help="write this saved EEPROM image instead")
     a = ap.parse_args()
 
-    devs = [d for d in usb.core.find(find_all=True, idVendor=VID, idProduct=PID)
-            if not a.serial or d.serial_number == a.serial]
+    try:
+        devs = [d for d in usb.core.find(find_all=True, idVendor=VID, idProduct=PID)
+                if not a.serial or d.serial_number == a.serial]
+    except ValueError:
+        sys.exit("can't open the CH343P's USB device, install the udev rule (README) and replug")
     if not devs:
         sys.exit("no CH343P (1a86:55d3) found")
     for dev in devs:
