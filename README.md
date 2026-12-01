@@ -185,6 +185,14 @@ avrdude -c usbasp -p m328p -U lfuse:w:0xFF:m -U hfuse:w:0xDE:m -U efuse:w:0xFD:m
 
 After that the firmware goes in over USB like on a Nano.
 
+Boards fresh from JLC in one go: put ArduinoISP on an Uno (Arduino IDE,
+File > Examples > ArduinoISP), wire it to J3 and run `tools/factory.py`
+(`make firmware` first). With the USB-C unplugged it burns the fuses above,
+optiboot and the firmware through the Uno, then asks you to lift the probe and
+plug in the USB-C, writes the USB strings (below, needs the udev rule) and
+checks that the firmware answers `av`. One board per run, `--isp PORT` if it
+doesn't find the Uno.
+
 USB strings: out of the box the CH343P says "USB Single Serial" and no
 manufacturer. `tools/ch343cfg.py` writes product "ArduBDM" and manufacturer
 "roffe.nu" into its EEPROM (and the chip's own serial number into the serial
