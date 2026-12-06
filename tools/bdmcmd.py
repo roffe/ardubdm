@@ -7,9 +7,49 @@
 Replies are printed as the adapter sends them; the flag byte shows as OK or
 ERR. A block dump (mD) is shown as a hex dump, a block write (mS) takes its
 data from a file: "mS00100000 driver/am29prog.bin" (length filled in).
+
+When the port won't open because a BDM Tool started with --server holds it,
+that BDM Tool is asked to lend it (release) and to take it back when this
+exits (reclaim), over 127.0.0.1:47201.
 """
-import argparse, glob, sys, time
+import argparse, atexit, glob, socket, sys, time
 import serial
+
+SHARE = ("127.0.0.1", 47201)  # bdmtool's --server (bdm/share.go)
+
+
+def bdmtool(cmd):
+    """One command to a BDM Tool started with --server: its answer, "ok" or "err <reason>"."""
+    try:
+        with socket.create_connection(SHARE, timeout=10) as s:
+            s.sendall(cmd.encode() + b"\n")
+            return s.makefile().readline().strip() or "err no answer"
+    except OSError as e:
+        return "err %s" % e
+
+
+def open_serial(port):
+    try:
+        return serial.Serial(port, 1000000, timeout=3, dsrdtr=False, rtscts=False)
+    except serial.SerialException:
+        if bdmtool("release") != "ok":
+            raise
+    for _ in range(20):  # the port closes a moment after bdmtool answers
+        try:
+            p = serial.Serial(port, 1000000, timeout=3, dsrdtr=False, rtscts=False)
+            break
+        except serial.SerialException:
+            time.sleep(0.1)
+    else:
+        bdmtool("reclaim")
+        sys.exit("BDM Tool released %s but it still won't open" % port)
+    print("borrowed %s from BDM Tool" % port, file=sys.stderr)
+
+    def give_back():
+        p.close()
+        bdmtool("reclaim")
+    atexit.register(give_back)
+    return p
 
 FLAG_OK, FLAG_ERR = 0x0d, 0x07
 
@@ -20,7 +60,7 @@ def open_port(port):
         if not ports:
             sys.exit("no serial port found")
         port = ports[0]
-    p = serial.Serial(port, 1000000, timeout=3, dsrdtr=False, rtscts=False)
+    p = open_serial(port)
     # A Nano resets on the DTR edge at open. Keep DTR asserted and stop the
     # close from dropping it (HUPCL), so only the first open after plugging in
     # resets the board; then probe instead of waiting for the bootloader.
