@@ -489,13 +489,16 @@ It takes its command in D0 (4 = init, 1 = write, 2 = sector erase,
 the 256-byte shadow row is addressed as offset 0x40000. See `driver/cmfi/README`.
 Not yet bench-verified.
 
-Four HCS12 helpers sit next to them: `driver/hcs12sum.s` checksums the SID's
+Five HCS12 helpers sit next to them: `driver/hcs12sum.s` checksums the SID's
 flash per KiB before a write, `driver/srskick.s` is the 47-byte RAM stub the
 Saab SRS 12771237 needs running instead of sitting halted (its board resets
 the CPU unless PP5 carries a 1 MHz clock and PT4 gets 20 us low pulses), and
 `driver/srs95320.s` reads that board's 95320 SPI EEPROM into RAM while doing
 the same, with the PT4 pulses paced by the timer every 1000 us, and
 `driver/srs95320w.s` writes an image from RAM to it the same way.
+`driver/srsflash.s` does the SRS's flash: it stays running with the watchdog
+fed and takes commands over BDM, checksums like `hcs12sum.s` or erase and
+program one KiB from RAM.
 `build.sh` stops on a branch the assembler had to turn into a jsr: these are
 copied out with objcopy without linking, so that jsr would point at 0000.
 

@@ -26,9 +26,9 @@ ${HC}ld -m m68hc12elf -T hcs12sum.ld -e 0 -o hcs12sum.elf hcs12sum.o
 ${HC}objcopy -O binary hcs12sum.elf hcs12sum.bin
 rm -f hcs12sum.o hcs12sum.elf
 
-# SRS 12771237 RAM programs: the keepalive (position independent, loaded at 1000) and
-# the 95320 SPI EEPROM reader and writer (loaded at 1800).
-for f in srskick srs95320 srs95320w; do
+# SRS 12771237 RAM programs: the keepalive (position independent, loaded at 1000),
+# the 95320 SPI EEPROM reader and writer and the flash driver (loaded at 1800).
+for f in srskick srs95320 srs95320w srsflash; do
 ${HC}as -m68hcs12 -o $f.o $f.s
 # objcopy does not link: a bsr relaxed to jsr would come out as jsr 0000
 if ${HC}objdump -r $f.o | grep R_M68HC | grep -qv _RL_; then echo "$f.s: unresolved relocation (a bsr out of range?)"; exit 1; fi
