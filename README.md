@@ -6,7 +6,7 @@ CPU32 (MC68331/MC68332/MC68376/MC68F375, Trionic 5/7/8 ECU) background debug mod
 on an ATmega328P/PB. Bit-banged BDM, driven over the serial port.
 
 Build with `make` (`make clean` to start over; both wrap PlatformIO), flash
-with `pio run -t upload`, or take `ardubdm-*.hex`
+with `make flash` (finds a v3 board by its USB name, a Nano needs `PORT=/dev/ttyUSB0`), or take `ardubdm-*.hex`
 from a GitHub release (tag `v*`) or the rolling `nightly` pre-release (rebuilt on every
 push to master) and flash it with
 avrdude: `avrdude -c arduino -p m328pb -P /dev/ttyUSB0 -b 115200 -U flash:w:ardubdm-vX.hex`. 
@@ -162,8 +162,9 @@ instead of booting (60 ms fails, 80 ms works). bdmtool 3.0.13 and older pulse
 from RESET to +5V, cathode on +5V, fixes it for any pulse length. Bench-tested
 with a 1N5817 standing in J3 pins 5 (RESET) and 2 (+5V). The board has it
 as D5 (1N4148WS) since 2026-11-30, boards from the first order don't. With
-optiboot on it the firmware updates over USB (bdmtool's Firmware menu, avrdude
-`-c arduino -b 115200`). PB1 floats, so the
+optiboot on it the firmware updates over USB (bdmtool's Firmware menu, `make flash`,
+or avrdude `-c stk500v1 -F -b 115200`). Not `-c arduino`: since avrdude 7.1 it lets go
+of DTR 100 us after asserting it, which locks a board without D5 up. PB1 floats, so the
 firmware runs at 1 Mbaud. DSR and CTS are tied low (always ready): they carry
 ground from the chip's exposed pad out to the pour.
 
