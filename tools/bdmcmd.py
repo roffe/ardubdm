@@ -5,8 +5,9 @@
     tools/bdmcmd.py [-p PORT]                   interactive, one command per line
 
 Replies are printed as the adapter sends them; the flag byte shows as OK or
-ERR. A block dump (mD) is shown as a hex dump, a block write (mS) takes its
-data from a file: "mS00100000 driver/am29prog.bin" (length filled in).
+ERR. A block dump (mD, hD) is shown as a hex dump, or saved with a file name
+after it; a block write (mS, hL) takes its data from a file:
+"mS00100000 driver/am29prog.bin" (length filled in).
 
 When the port won't open because a BDM Tool started with --server holds it,
 that BDM Tool is asked to lend it (release) and to take it back when this
@@ -124,17 +125,20 @@ def run(p, line):
         return
     cmd, _, arg = line.partition(" ")
     binary = 0
-    if cmd.startswith("mS") and arg:  # block write from a file
+    a = 6 if cmd[0] == "h" else 10  # end of the address: hD/hL take 4 digits, mD/mS 8
+    if cmd[:2] in ("mS", "hL") and arg:  # block write from a file
         blob = open(arg, "rb").read()
-        cmd = "%s%04X" % (cmd[:10], len(blob))
+        cmd = "%s%04X" % (cmd[:a], len(blob))
         p.write(cmd.encode() + b"\r" + blob)
     else:
-        if cmd.startswith("mD"):
-            binary = int(cmd[10:14], 16)
+        if cmd[:2] in ("mD", "hD"):
+            binary = int(cmd[a:a + 4], 16)
         p.write(cmd.encode() + b"\r")
     data, text, ok = read_reply(p, binary)
-    if data:
-        hexdump(data, int(cmd[2:10], 16))
+    if data and arg:
+        open(arg, "wb").write(data)
+    elif data:
+        hexdump(data, int(cmd[2:a], 16))
     text = text.strip()
     print("%s -> %s%s" % (cmd, text + " " if text else "", "OK" if ok else "ERR"))
     return ok

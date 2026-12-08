@@ -19,4 +19,21 @@ m68k-elf-objcopy -O binary cpu32cmfi.elf ../cpu32cmfi.bin
 rm -f entry.o cmfi.o cpu32cmfi.elf
 )
 
+# HCS12 flash checksums (SID), linked at 2400 where bdmtool loads it. Needs the m68hc1x binutils.
+HC=${HC:-$HOME/opt/m68hc1x/bin/m68hc11-}
+${HC}as -m68hcs12 -o hcs12sum.o hcs12sum.s
+${HC}ld -m m68hc12elf -T hcs12sum.ld -e 0 -o hcs12sum.elf hcs12sum.o
+${HC}objcopy -O binary hcs12sum.elf hcs12sum.bin
+rm -f hcs12sum.o hcs12sum.elf
+
+# SRS 12771237 RAM programs: the keepalive (position independent, loaded at 1000) and
+# the 95320 SPI EEPROM reader and writer (loaded at 1800).
+for f in srskick srs95320 srs95320w; do
+${HC}as -m68hcs12 -o $f.o $f.s
+# objcopy does not link: a bsr relaxed to jsr would come out as jsr 0000
+if ${HC}objdump -r $f.o | grep R_M68HC | grep -qv _RL_; then echo "$f.s: unresolved relocation (a bsr out of range?)"; exit 1; fi
+${HC}objcopy -O binary $f.o $f.bin
+rm -f $f.o
+done
+
 ls -l *.bin

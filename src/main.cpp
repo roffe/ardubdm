@@ -18,10 +18,21 @@
 //  rr<n2> rW<n2><v8>          system register read/write (n = 00..0f)
 //  ra<n2> rA<n2><v8>          D0-7 (00-07) / A0-7 (08-0f) read/write
 //  rd                         display all registers
+// HCS12 (hcs12.h for the cable), addresses and data 16 bit:
+//  hy                         SYNC, prints the answer's length in AVR cycles (BDM clock = 16 MHz * 128 / n)
+//  hs                         reset into special single-chip mode (halted in BDM), prints the SYNC length
+//  hf<n4>                     timing for SYNC length n, used whenever SYNC gets no answer (SID: 03D1)
+//  hR hS hg ht                reset and run / stop (BACKGROUND) / go / trace one instruction
+//  hb hw hx <addr4>           read byte / word / BDM register byte
+//  hB<addr4><v2> hW<addr4><v4> hX<addr4><v2>   write
+//  ha<n1> hA<n1><v4>          CPU register read/write, n = 2 NEXT, 3 PC, 4 D, 5 X, 6 Y, 7 SP
+//  hD<addr4><len4>            block dump, replies len raw bytes then the flag
+//  hL<addr4><len4> + raw bytes  block write (binary follows the CR)
 #include <Arduino.h>
 #include "bdm.h"
+#include "hcs12.h"
 
-#define FW_VERSION "0104"
+#define FW_VERSION "0105"
 #define BAUD 1000000 // 16 MHz AVR divides this exactly. 2 Mbaud also divides exactly but the Nano USB bridge (CDC/ACM) drops bytes there
 #define ADDON_BAUD 250000 // saabdiag expansion jack: its RS-232 driver is only specified to 250 kbps
 #define P_ADDON 9 // v2 board pulls D9 low while the saabdiag jack powers it; floats high on v1 boards and bare Nanos
@@ -95,7 +106,8 @@ static void print_vdd()
 // Why a c/m/r command failed, most basic cause first (as BD32 does).
 static void print_error()
 {
-  if (!IN_BDM)
+  bool hc = cmd_buf[0] == 'h';
+  if (hc || !IN_BDM)
   {
     if (vdd_mv() < VDD_MIN_MV)
     {
@@ -104,6 +116,16 @@ static void print_error()
     }
     else if (!(BDM_PIN & B_RESET))
       Serial.print("err target in reset");
+    else if (hc && !hc_sync_len())
+    {
+      Serial.print("err no SYNC answer, ");
+      Serial.print(hc_sync_fail);
+      if (hc_sync_fail[0] == 'p')
+      {
+        Serial.write(' ');
+        print_hex(hc_sync_raw, 4);
+      }
+    }
     else
       Serial.print("err not in BDM");
   }
@@ -245,6 +267,77 @@ static uint8_t block_read(uint32_t addr, uint16_t len)
     len -= n;
   }
   return ok ? TERM_OK : TERM_ERR;
+}
+
+static void serial_out(uint8_t b) { Serial.write(b); }
+
+static int16_t serial_in()
+{
+  uint8_t b;
+  return Serial.readBytes(&b, 1) == 1 ? b : -1;
+}
+
+static uint8_t hcs12(char cmd, const char *arg, uint8_t alen)
+{
+  uint32_t addr = 0, val = 0, n = 0;
+  uint16_t v;
+  if (strchr("bwxBWXDL", cmd))
+  {
+    if (alen < 4 || !hex2int(&addr, arg, 4))
+      return TERM_ERR;
+    arg += 4;
+    alen -= 4;
+  }
+  switch (cmd)
+  {
+  case 'y':
+  case 's':
+    if (alen || (cmd == 's' ? hc_reset_bdm() != TERM_OK : !hc_sync()))
+      return TERM_ERR;
+    print_hexln(hc_sync_len(), 4);
+    return TERM_OK;
+  case 'f':
+    return (alen == 4 && hex2int(&val, arg, 4) && hc_set_fixed(val)) ? TERM_OK : TERM_ERR;
+  case 'R':
+    return alen ? TERM_ERR : hc_reset_run();
+  case 'S':
+    return alen ? TERM_ERR : hc_stop();
+  case 'g':
+    return alen ? TERM_ERR : hc_go();
+  case 't':
+    return alen ? TERM_ERR : hc_trace();
+  case 'b':
+  case 'w':
+  case 'x':
+    if (alen || hc_read(&v, addr, cmd == 'w', cmd == 'x') != TERM_OK)
+      return TERM_ERR;
+    print_hexln(v, cmd == 'w' ? 4 : 2);
+    return TERM_OK;
+  case 'B':
+  case 'W':
+  case 'X':
+    n = cmd == 'W' ? 4 : 2;
+    return (alen == n && hex2int(&val, arg, n)) ? hc_write(addr, val, cmd == 'W', cmd == 'X') : TERM_ERR;
+  case 'a':
+    if (alen != 1 || !hex2int(&n, arg, 1) || hc_reg_read(&v, n) != TERM_OK)
+      return TERM_ERR;
+    print_hexln(v, 4);
+    return TERM_OK;
+  case 'A':
+    return (alen == 5 && hex2int(&n, arg, 1) && hex2int(&val, arg + 1, 4)) ? hc_reg_write(n, val) : TERM_ERR;
+  case 'D':
+  case 'L':
+    if (alen != 4 || !hex2int(&val, arg, 4))
+      return TERM_ERR;
+    if (cmd == 'D')
+      return hc_dump(addr, val, serial_out);
+    if (val <= SERIAL_RX_BUFFER_SIZE)
+      return hc_load(addr, val, serial_in);
+    while (val-- && serial_in() >= 0) // serial outruns BDM, a block must fit the RX buffer
+      ;
+    return TERM_ERR;
+  }
+  return TERM_ERR;
 }
 
 static uint8_t execute()
@@ -394,6 +487,9 @@ static uint8_t execute()
       return alen == 10 ? adreg_write(addr, val) : TERM_ERR;
     }
     break;
+
+  case 'h':
+    return hcs12(cmd, arg, alen);
   }
   return TERM_ERR;
 }
@@ -416,7 +512,7 @@ void loop()
     cmd_buf[cmd_len] = 0;
     uint8_t ret = cmd_len >= 2 ? execute() : TERM_ERR;
     // say why, except after block transfers where the byte count is the contract
-    if (ret != TERM_OK && strchr("cmr", cmd_buf[0]) && !(cmd_buf[0] == 'm' && strchr("SD", cmd_buf[1])))
+    if (ret != TERM_OK && strchr("cmrh", cmd_buf[0]) && !strchr(cmd_buf[0] == 'm' ? "SD" : cmd_buf[0] == 'h' ? "DL" : "", cmd_buf[1]))
       print_error();
     Serial.write(ret);
     cmd_len = 0;

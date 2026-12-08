@@ -228,18 +228,20 @@ Serial: 1000000 baud 8N1 (`BAUD` in `src/main.cpp`).
   `0x0d` = OK, `0x07` = error.
 - All numbers are hex, fixed width: `addr8` = 8 digits, `v2`/`v4`/`v8` = 2/4/8 digits, `n2` = 2 digits.
 - Max command length 31 characters.
-- When a `c`, `m` or `r` command fails (block transfers excepted) one `err`
+- When a `c`, `m`, `r` or `h` command fails (block transfers excepted) one `err`
   line precedes the `0x07` flag. FREEZE low: `err no target power, VDD x.xxV`
   (VDD below `VDD_MIN_MV`, 4.0 V), else `err target in reset` (RESET low), else
   `err not in BDM`. FREEZE high: the failing frame's response, named
   `err bus error` (`10001`), `err not ready` (`10000`, timed out) or
   `err illegal command` (`1FFFF`), otherwise `err last response xxxxx`.
+  `h` commands: power and reset as above, then `err no SYNC answer` or
+  `err not in BDM`.
 
 ### `a` adapter
 
 | Command | Action | Reply |
 |---------|--------|-------|
-| `av` | firmware version | `0104` |
+| `av` | firmware version | `0105` |
 | `as` | pin status and transfer statistics | `VDD 4.98V, FREEZE x, RESET x, BKPT x, DSO x, GAP n, RETRIES n, DUMPUS n` |
 | `ad` | clock one NOP frame, print its raw 17-bit response (diagnostics) | `xxxxx` |
 | `a1` | drive BKPT low | |
@@ -313,6 +315,70 @@ System register numbers:
 |    | | 0f | DFC |
 
 D/A register numbers: `00`..`07` = D0..D7, `08`..`0f` = A0..A7.
+
+### `h` HCS12 (MC9S12, single-wire BDM)
+
+Bench-tested on a Saab SID (MC9S12DJ256B) 2026-12-04: reset into BDM, BDM and
+CPU registers, block dumps (flash page `3f` byte-identical twice, matches a
+known image), RAM writes and blocks, and an EEPROM word program and sector
+erase through plain `h` writes. bdmtool reads and writes its flash and
+EEPROM as ECU type "Saab SID (HCS12)", with bdmtoy's RAM drivers for the
+writes (bench-verified 2026-12-05). Needs a cable from the 10-pin header to
+the standard HCS12 6-pin BDM header:
+
+| ArduBDM | HCS12 |
+|---------|-------|
+| 8 DSI | 1 BKGD |
+| 3 or 5 GND | 2 GND |
+| 7 RESET | 4 RESET |
+| 9 VDD | 6 VDD |
+| 4 BKPT bridged to 6 FREEZE in the plug | |
+
+On v2/v3 boards U2's direction comes from FREEZE, so the bridge lets PD5 turn
+U2 round: PD5 high drives BKGD from PD3, PD5 low listens. The BDM LED flickers
+while it talks. On v1 boards and bare Nanos PD3 sits straight on pin 8 and the
+same cable works. Until the first `h` command after the adapter resets BKPT is
+released and pulled high, so v2/v3 hold BKGD low: a target reset in that
+window starts in special single-chip mode.
+
+Addresses and data are 16 bit: `addr4`, `v2`/`v4`, `n1` = 1 digit.
+
+| Command | Action | Reply |
+|---------|--------|-------|
+| `hy` | SYNC: time the target's 128-cycle answer. BDM clock = 16 MHz * 128 / n, 188 kHz to 11.6 MHz | `n4` |
+| `hf<n4>` | set the timing for a SYNC length of `n` without asking, and use it whenever SYNC gets no answer. SID: `hf03D1` (2.097 MHz) | |
+| `hs` | reset with BKGD held low (special single-chip mode, halted in BDM), SYNC, check BDMACT | `n4` |
+| `hR` | reset and run, BKGD released | |
+| `hS` | stop: set ENBDM, BACKGROUND, wait up to 10 ms for BDMACT | |
+| `hg` | GO | |
+| `ht` | TRACE1, one instruction | |
+| `hb<addr4>` | read byte | `v2` |
+| `hw<addr4>` | read word | `v4` |
+| `hx<addr4>` | read BDM register byte (BDMSTS = `ff01`) | `v2` |
+| `hB<addr4><v2>` | write byte | |
+| `hW<addr4><v4>` | write word | |
+| `hX<addr4><v2>` | write BDM register byte | |
+| `ha<n1>` | read CPU register: 2 NEXT, 3 PC, 4 D, 5 X, 6 Y, 7 SP (target halted) | `v4` |
+| `hA<n1><v4>` | write CPU register (target halted) | |
+| `hD<addr4><len4>` | block dump: exactly `len` raw bytes, then the flag byte | `len` bytes |
+| `hL<addr4><len4>` + data | block write, `len` <= 1024, like `mS` | |
+
+`hs` and `hR` wait up to 1.5 s for RESET to rise: the NG9-3 SRS 12771237 holds
+it low about 0.8 s after a reset pulse, and then resets a halted CPU again
+within ~50 ms (a watchdog on the board).
+
+Memory commands are hardware commands and work while the target runs. Any `h`
+command syncs first if there is no SYNC yet, falling back to the `hf` timing;
+reset clears it. The SID's MC9S12DJ256B answers neither SYNC nor the ACK
+handshake (an older BDM than the family datasheet's V4), so it needs `hf03D1`
+first: 4.194 MHz crystal, BDM clock 2.097 MHz out of reset. `hy` then says
+`err no SYNC answer, BKGD stayed high`. On that chip a byte write to ECLKDIV (`0110`) is
+ignored, write it as a word (`hW01101800`). Run `hy` again
+after changing the BDM clock (CLKSW set and the PLL changed). Block transfers
+on a halted target go through X with READ_NEXT/WRITE_NEXT, so X is clobbered;
+on a running target, and always for `ff00`-`ffff` (firmware commands see the
+BDM ROM there), they take a hardware word access each. Paged flash goes
+through the `8000`-`bfff` window with PPAGE (`0030`).
 
 ## Status
 
@@ -420,8 +486,19 @@ It takes its command in D0 (4 = init, 1 = write, 2 = sector erase,
 the 256-byte shadow row is addressed as offset 0x40000. See `driver/cmfi/README`.
 Not yet bench-verified.
 
-Build all three with `driver/build.sh` (m68k-elf binutils, plus m68k-elf-gcc
-for the CMFI driver); bdmtool embeds the resulting `.bin` files.
+Four HCS12 helpers sit next to them: `driver/hcs12sum.s` checksums the SID's
+flash per KiB before a write, `driver/srskick.s` is the 47-byte RAM stub the
+Saab SRS 12771237 needs running instead of sitting halted (its board resets
+the CPU unless PP5 carries a 1 MHz clock and PT4 gets 20 us low pulses), and
+`driver/srs95320.s` reads that board's 95320 SPI EEPROM into RAM while doing
+the same, with the PT4 pulses paced by the timer every 1000 us, and
+`driver/srs95320w.s` writes an image from RAM to it the same way.
+`build.sh` stops on a branch the assembler had to turn into a jsr: these are
+copied out with objcopy without linking, so that jsr would point at 0000.
+
+Build them all with `driver/build.sh` (m68k-elf binutils, plus m68k-elf-gcc
+for the CMFI driver and the m68hc1x binutils for the HCS12 ones); bdmtool
+embeds the resulting `.bin` files.
 
 ## Tuning
 
@@ -471,3 +548,5 @@ else with bit 16 clear is data.
 - VDD (measured against the Nano's 5 V rail, `VREF_MV` in `src/main.cpp`
   calibrates it) only explains a failed command; commands do not check it first.
 - DS is wired to D8 but not used.
+- HCS12: the ACK handshake (fixed delays are used), and finding the speed of
+  a target without SYNC by itself (give it with `hf`).
