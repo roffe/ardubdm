@@ -57,9 +57,9 @@ FLAG_OK, FLAG_ERR = 0x0d, 0x07
 
 def open_port(port):
     if not port:
-        ports = glob.glob("/dev/ttyACM*") + glob.glob("/dev/ttyUSB*")
+        ports = glob.glob("/dev/serial/by-id/usb-roffe.nu_ArduBDM_*")
         if not ports:
-            sys.exit("no serial port found")
+            sys.exit("no ArduBDM found by name, give -p PORT")
         port = ports[0]
     p = open_serial(port)
     # A Nano resets on the DTR edge at open. Keep DTR asserted and stop the
