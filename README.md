@@ -244,7 +244,7 @@ Serial: 1000000 baud 8N1 (`BAUD` in `src/main.cpp`).
 
 | Command | Action | Reply |
 |---------|--------|-------|
-| `av` | firmware version | `0105` |
+| `av` | firmware version | `0106` |
 | `as` | pin status and transfer statistics | `VDD 4.98V, FREEZE x, RESET x, BKPT x, DSO x, GAP n, RETRIES n, DUMPUS n` |
 | `ad` | clock one NOP frame, print its raw 17-bit response (diagnostics) | `xxxxx` |
 | `a1` | drive BKPT low | |
@@ -340,9 +340,13 @@ the standard HCS12 6-pin BDM header:
 On v2/v3 boards U2's direction comes from FREEZE, so the bridge lets PD5 turn
 U2 round: PD5 high drives BKGD from PD3, PD5 low listens. The BDM LED flickers
 while it talks. On v1 boards and bare Nanos PD3 sits straight on pin 8 and the
-same cable works. Until the first `h` command after the adapter resets BKPT is
-released and pulled high, so v2/v3 hold BKGD low: a target reset in that
-window starts in special single-chip mode.
+same cable works. With BKPT released R1 pulls it high, and through the bridge
+U2 would then hold BKGD low, so any target reset would start in special
+single-chip mode. From firmware 0106, until a command other than `av` or `as`
+has run, the main loop drives BKPT low whenever FREEZE reads high, which with
+this plug happens within microseconds of the target powering up. A running
+CPU32 has FREEZE low and is left alone. What's left is the bootloader's wait
+after a DTR reset, before the firmware runs.
 
 Addresses and data are 16 bit: `addr4`, `v2`/`v4`, `n1` = 1 digit.
 
