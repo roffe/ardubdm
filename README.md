@@ -493,7 +493,7 @@ It takes its command in D0 (4 = init, 1 = write, 2 = sector erase,
 the 256-byte shadow row is addressed as offset 0x40000. See `driver/cmfi/README`.
 Not yet bench-verified.
 
-Five HCS12 helpers sit next to them: `driver/hcs12sum.s` checksums the SID's
+Six HCS12 helpers sit next to them: `driver/hcs12sum.s` checksums the SID's
 flash per KiB before a write, `driver/srskick.s` is the 47-byte RAM stub the
 Saab SRS 12771237 needs running instead of sitting halted (its board resets
 the CPU unless PP5 carries a 1 MHz clock and PT4 gets 20 us low pulses), and
@@ -503,6 +503,10 @@ the same, with the PT4 pulses paced by the timer every 1000 us, and
 `driver/srsflash.s` does the SRS's flash: it stays running with the watchdog
 fed and takes commands over BDM, checksums like `hcs12sum.s` or erase and
 program one KiB from RAM.
+`driver/hcs12kib.s` is the flash driver for the Saab SIU 12767386 (MC9S12DG128),
+run halted like bdmtoy's but a KiB at a time: it erases both 512-byte halves
+before programming, so it doesn't matter whether the part's sectors are 512 or
+1024 bytes.
 `build.sh` stops on a branch the assembler had to turn into a jsr: these are
 copied out with objcopy without linking, so that jsr would point at 0000.
 
