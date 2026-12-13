@@ -240,19 +240,21 @@ header's solder tails on the front so only the pogo heads reach the ECU.
 Renders in `kicad_t8probe/t8probe-renders.png`. Not built or tested.
 
 The pen body is `3d/t8probe-pen.sc` (SolidCraft, parametric), split lengthwise
-into two halves: `t8probe-pen-a.stl` with four locating pegs and
-`t8probe-pen-b.stl` with the holes (both in `t8probe-pen.step`). 90 mm long,
-a 21.4 x 19.9 mm head and an 18 x 10 mm grip. The PCB sits in a pocket at the
+into two halves: `t8probe-pen-a.stl` and `t8probe-pen-b.stl`, already laid on
+the cut face for printing, no supports (both in `t8probe-pen.step`). 90 mm long,
+a 21.4 x 19.9 mm head with rounded corners and an 18 x 10 mm rounded grip,
+which is as slim as the 12.7 mm ribbon allows. The PCB sits in a pocket at the
 tip on a 1.2 mm ledge that takes the push of the pogo pins, the IDC plug
 (17.3 x 7 mm) sits in the cavity behind it and the ribbon runs out the back
 through a 14.5 x 3.5 mm channel. A normal ready-made BDM cable drops in,
 nothing to thread or crimp. Its ribbon has to leave the plug towards the pogo
 pins, the other wall is only 0.4 mm away; if it leaves the other way, fold it
 back over the top of the plug (that's what the strain relief clip is for).
-Two zip ties between the ribs, one on the head and one on the grip, hold the
-halves together. Print the halves cut face down. `3d/t8probe-assembly.png`
-has the opened pen, a cut through the assembled probe, the jig and the steps;
-`3d/t8probe-assembly.sc` is that assembly.
+Four 6 mm bits of 1.75 mm filament in the holes line the halves up, and two
+zip ties between the ribs hold them together, one on the head and one at the
+back end, away from your fingers. `3d/t8probe-assembly.png` has the opened
+pen, the print layout, a cut through the assembled probe, the jig and the
+steps; `3d/t8probe-assembly.sc` is that assembly.
 
 Soldering jig: `3d/t8probe-jig.sc` (`.stl`, `.step`), a 22.3 mm block that holds
 the probe PCB front up in a top pocket and a spare PCB from the same order in
