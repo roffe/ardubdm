@@ -401,9 +401,11 @@ anyway. What's left is the bootloader's wait after a DTR reset, before the
 firmware runs.
 
 From firmware 0107, after a CPU32 session (any command other than `av`, `as`
-and `h`) the adapter releases every line when target VDD drops under 1 V, so
-an ECU powered up again runs instead of starting halted on the BKPT the session
-left low. After an `h` session BKPT stays low.
+and `h`) the adapter releases every line when the target pulls RESET low by
+itself (power off, a quick replug, a brown-out) or target VDD drops under 1 V
+(the cable moved to another ECU), so the ECU comes back running instead of
+starting halted on the BKPT the session left low. Only a falling RESET counts,
+so `a1` `a3` `a4` still resets into BDM. After an `h` session BKPT stays low.
 
 Addresses and data are 16 bit: `addr4`, `v2`/`v4`, `n1` = 1 digit.
 

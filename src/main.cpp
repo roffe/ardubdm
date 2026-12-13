@@ -508,14 +508,25 @@ void setup()
 
 void loop()
 {
-  // CPU32 target power gone: let go of BKPT, which a session leaves low, or the
-  // next power-up starts halted. The HCS12 plug wants it low, so that stays.
-  static uint32_t vdd_ms;
-  if (claimed_by && claimed_by != 'h' && millis() - vdd_ms >= 10)
+  // A CPU32 session leaves BKPT low, so when the target resets on its own (power
+  // off, brown-out) or its power is gone (cable moved to another ECU), let go of
+  // the lines or it comes back halted. Only a falling RESET counts: one still low
+  // after a3/a4 must keep BKPT low. The HCS12 plug wants BKPT low, so that stays.
+  static bool reset_was_high;
+  bool reset_high = BDM_PIN & B_RESET;
+  bool reset_fell = reset_was_high && !reset_high && !(BDM_DDR & B_RESET);
+  reset_was_high = reset_high;
+  if (claimed_by && claimed_by != 'h')
   {
-    vdd_ms = millis();
-    if (vdd_mv() < VDD_OFF_MV)
+    static uint32_t vdd_ms;
+    if (reset_fell)
       bdm_init();
+    else if (millis() - vdd_ms >= 10)
+    {
+      vdd_ms = millis();
+      if (vdd_mv() < VDD_OFF_MV)
+        bdm_init();
+    }
   }
   // With the HCS12 plug FREEZE is BKPT, which R1 holds high, and U2 then pins
   // BKGD low: an S12 reset would come up halted. A running CPU32 has FREEZE low,
