@@ -1,4 +1,4 @@
-.PHONY: firmware flash clean
+.PHONY: firmware flash clean manual
 
 PIO ?= pio
 # A v3 board by its CH343P name; a Nano needs PORT=. Never let PlatformIO guess:
@@ -16,3 +16,7 @@ flash:
 
 clean:
 	$(PIO) run -t clean
+
+# Print-ready PDF of manual/manual.html in manual/build/ (SIZE=a5 for A5).
+manual:
+	python3 manual/build.py --size $(or $(SIZE),a6)

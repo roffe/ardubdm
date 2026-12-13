@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BDM Tool adapter manual</title>
+<style>
+@page { size: @PAGE_W@ @PAGE_H@; margin: 0 }
+:root { --bleed: @BLEED@; --safe: 4mm; --pad: calc(var(--bleed) + var(--safe)); --ink: #111; --muted: #555; --blue: #1756b5; --red: #c0392b; --line: #d6d6d6 }
+html, body { margin: 0 }
+body { font: 7.6pt/1.32 'Fira Sans', sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.page { width: @PAGE_W@; min-height: @PAGE_H@; box-sizing: border-box; padding: var(--pad); break-after: page; display: flex; flex-direction: column; gap: 2.2mm }
+.page:last-child { break-after: auto }
+h1, h2 { font-family: 'Fira Sans Condensed', sans-serif; margin: 0 }
+h2 { font-size: 9pt; color: var(--blue); text-transform: uppercase; letter-spacing: .04em; border-bottom: .25mm solid var(--line); padding-bottom: .6mm }
+p { margin: 0 }
+b { font-weight: 600 }
+svg text { font-family: 'Fira Sans Condensed', sans-serif }
+
+.band { margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0; padding: calc(var(--bleed) + 4.5mm) var(--pad) 3.5mm; background: #141414; color: #fff }
+.band h1 { font-size: 22pt; line-height: 1; letter-spacing: .01em }
+.band p { margin-top: 1.2mm; font-size: 8pt; color: #cfcfcf }
+
+ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 1.6mm }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 4.6mm 1fr; align-items: start }
+ol.steps li::before { content: counter(s); font: 600 7.4pt/4.2mm 'Fira Sans Condensed', sans-serif; width: 4.2mm; height: 4.2mm; border-radius: 50%; background: var(--blue); color: #fff; text-align: center; margin-top: -.4mm }
+.warn { border-left: 1mm solid var(--red); padding: 1mm 0 1mm 2mm; background: #fbeeee }
+ul.tips { margin: 0; padding-left: 3.2mm; display: grid; gap: 1mm }
+.cap { color: var(--muted); font-size: 7pt; text-align: center }
+.foot { margin-top: auto; display: flex; gap: 3mm; align-items: center; border-top: .25mm solid var(--line); padding-top: 2mm }
+.foot img { width: 15mm; height: 15mm }
+.foot p { font-size: 7pt; color: var(--muted) }
+.foot .url { font: 600 10pt 'Fira Sans Condensed', sans-serif; color: var(--ink) }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <header class="band">
+    <h1>BDM Tool</h1>
+    <p>USB BDM adapter for Saab Trionic 5, 7 and 8</p>
+  </header>
+
+  <!-- Board drawn in its own millimetres: the render is cropped to the board edge plus the USB-C overhang. -->
+  <svg viewBox="-3 -8.5 70.5 40" style="width:100%">
+    <clipPath id="pcb"><rect x="0" y="0" width="65.5" height="22.6"/><rect x="-1" y="6.8" width="1.2" height="8.9"/></clipPath>
+    <image href="board.png" x="-2" y="0" width="67.5" height="22.6" clip-path="url(#pcb)"/>
+    <g stroke="#111" stroke-width=".22" fill="none">
+      <path d="M-.4 11.3 V-2.6"/>
+      <path d="M19.3 1.2 V-2.6"/>
+      <path d="M43.6 4 V-2.6"/>
+      <path d="M3.6 21 V25.4"/>
+      <path d="M58 21.2 V25.4"/>
+    </g>
+    <g fill="#111">
+      <circle cx="-.4" cy="11.3" r=".6"/><circle cx="19.3" cy="1.2" r=".6"/><circle cx="43.6" cy="4" r=".6"/>
+      <circle cx="3.6" cy="21" r=".6"/><circle cx="58" cy="21.2" r=".6"/>
+    </g>
+    <g font-size="2.05" fill="#111">
+      <text x="-1.6" y="-6.2" font-weight="600">USB-C</text>
+      <text x="-1.6" y="-3.6">to the computer</text>
+      <text x="18.1" y="-6.2"><tspan font-weight="600">USB</tspan> lit: connected</text>
+      <text x="18.1" y="-3.6"><tspan font-weight="600">RX, TX</tspan>: traffic</text>
+      <text x="42.4" y="-6.2"><tspan font-weight="600">BDM</tspan> lit:</text>
+      <text x="42.4" y="-3.6">the ECU is halted</text>
+      <text x="2.4" y="27.8"><tspan font-weight="600">Reset button</tspan>: restarts the</text>
+      <text x="2.4" y="30.4">adapter, not the ECU</text>
+      <text x="59.2" y="27.8" text-anchor="end"><tspan font-weight="600">BDM cable</tspan>, red stripe</text>
+      <text x="59.2" y="30.4" text-anchor="end">on pin 1 (the &#9655; mark)</text>
+    </g>
+  </svg>
+
+  <h2>Get started</h2>
+  <ol class="steps">
+    <li><span>Get the BDM Tool software from <b>roffe.nu/bdmtool</b>. It runs on Windows, macOS and Linux.</span></li>
+    <li><span>Plug the adapter into the computer with a USB-C cable. No driver needed, the green USB LED lights up.</span></li>
+    <li><span>With the ECU off, plug the BDM cable onto the ECU's BDM header, red stripe on pin 1. Trionic 8 has bare pads, see the back.</span></li>
+    <li><span>Power the ECU with 12 V on its connector. A Trionic 5 wants 14-15 V while flashing.</span></li>
+    <li><span>In BDM Tool set <b>Adapter</b> to ArduBDM (this adapter), pick its <b>Port</b>, hit <b>Connect</b>, set the <b>ECU type</b> and press <b>Read</b>.</span></li>
+  </ol>
+  <p class="warn"><b>Read first, write later.</b> Keep that first read somewhere safe, it's your way back. Leave <b>Verify after writing</b> on and don't unplug anything while it erases or writes.</p>
+</section>
+
+<section class="page">
+  <h2>BDM header</h2>
+  <svg viewBox="0 0 92 44" style="width:88%;align-self:center">
+    <rect x="37" y="1.5" width="18" height="41" rx="1" fill="#1b1b1b"/>
+    <rect x="39.6" y="4.1" width="12.8" height="35.8" fill="#333"/>
+    <rect x="36.8" y="17.5" width="2.9" height="9" fill="#fff"/>
+    <path d="M42.2 2.2 h2.6 l-1.3 1.6 z" fill="#fff"/>
+    <g fill="#e3b341" stroke="#8a6a12" stroke-width=".25">
+      <rect x="42.36" y="10.74" width="2.2" height="2.2"/><rect x="47.44" y="10.74" width="2.2" height="2.2"/>
+      <rect x="42.36" y="15.82" width="2.2" height="2.2"/><rect x="47.44" y="15.82" width="2.2" height="2.2"/>
+      <rect x="42.36" y="20.9" width="2.2" height="2.2"/><rect x="47.44" y="20.9" width="2.2" height="2.2"/>
+      <rect x="42.36" y="25.98" width="2.2" height="2.2"/><rect x="47.44" y="25.98" width="2.2" height="2.2"/>
+      <rect x="42.36" y="31.06" width="2.2" height="2.2"/><rect x="47.44" y="31.06" width="2.2" height="2.2"/>
+    </g>
+    <g font-size="3.1" font-weight="600" stroke-width=".35">
+      <g fill="#9a9a9a"><rect x="29.6" y="9.84" width="5.4" height="4" rx=".9" fill="#fff" stroke="#9a9a9a"/><text x="32.3" y="12.95" text-anchor="middle">1</text><text x="28" y="12.95" text-anchor="end">DS</text></g>
+      <g fill="#9a9a9a"><rect x="57" y="9.84" width="5.4" height="4" rx=".9" fill="#fff" stroke="#9a9a9a"/><text x="59.7" y="12.95" text-anchor="middle">2</text><text x="64" y="12.95">BERR</text></g>
+      <g fill="#333"><rect x="29.6" y="14.92" width="5.4" height="4" rx=".9" fill="#fff" stroke="#333"/><text x="32.3" y="18.03" text-anchor="middle">3</text><text x="28" y="18.03" text-anchor="end">GND</text></g>
+      <g fill="#1756b5"><rect x="57" y="14.92" width="5.4" height="4" rx=".9" fill="#fff" stroke="#1756b5"/><text x="59.7" y="18.03" text-anchor="middle">4</text><text x="64" y="18.03">BKPT/DSCLK</text></g>
+      <g fill="#333"><rect x="29.6" y="20" width="5.4" height="4" rx=".9" fill="#fff" stroke="#333"/><text x="32.3" y="23.11" text-anchor="middle">5</text><text x="28" y="23.11" text-anchor="end">GND</text></g>
+      <g fill="#1756b5"><rect x="57" y="20" width="5.4" height="4" rx=".9" fill="#fff" stroke="#1756b5"/><text x="59.7" y="23.11" text-anchor="middle">6</text><text x="64" y="23.11">FREEZE</text></g>
+      <g fill="#1756b5"><rect x="29.6" y="25.08" width="5.4" height="4" rx=".9" fill="#fff" stroke="#1756b5"/><text x="32.3" y="28.19" text-anchor="middle">7</text><text x="28" y="28.19" text-anchor="end">RESET</text></g>
+      <g fill="#1756b5"><rect x="57" y="25.08" width="5.4" height="4" rx=".9" fill="#fff" stroke="#1756b5"/><text x="59.7" y="28.19" text-anchor="middle">8</text><text x="64" y="28.19">DSI</text></g>
+      <g fill="#c0392b"><rect x="29.6" y="30.16" width="5.4" height="4" rx=".9" fill="#fff" stroke="#c0392b"/><text x="32.3" y="33.27" text-anchor="middle">9</text><text x="28" y="33.27" text-anchor="end">VDD</text></g>
+      <g fill="#1756b5"><rect x="57" y="30.16" width="5.4" height="4" rx=".9" fill="#fff" stroke="#1756b5"/><text x="59.7" y="33.27" text-anchor="middle">10</text><text x="64" y="33.27">DSO</text></g>
+    </g>
+  </svg>
+  <p class="cap">Seen from above, looking into the box. Same numbers as the ECU's header, so the cable goes on 1:1. DS and BERR are not used.</p>
+
+  <h2>Trionic 8</h2>
+  <p>No header on a T8, just two sets of bare pads at 1.27 mm pitch: one for the main CPU (3.3 V) and one for the MCP (5 V). Solder on a 1.27 mm 2&times;5 header, or wire pads 3+5, 4, 6, 7, 8, 9 and 10 to the same pins on the adapter. Drawings of both pad sets are on <b>roffe.nu/bdmtool</b>. The adapter follows the ECU's voltage by itself.</p>
+
+  <h2>If it doesn't work</h2>
+  <ul class="tips">
+    <li><b>No port to pick:</b> try another USB-C cable, some only charge.</li>
+    <li><b>err no target power:</b> the ECU has no power, or pin 9 isn't connected.</li>
+    <li><b>Red BDM LED on and the ECU won't start:</b> unplug the BDM cable and power the ECU off and on.</li>
+    <li><b>Firmware:</b> BDM Tool updates it, Firmware &rarr; ArduBDM &rarr; latest.</li>
+  </ul>
+
+  <div class="foot">
+    <img src="qr.svg" alt="">
+    <div>
+      <p class="url">roffe.nu/bdmtool</p>
+      <p>Software, manual and help. Open source: github.com/roffe/bdmtool and github.com/roffe/ArduBDM</p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
