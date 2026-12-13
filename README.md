@@ -294,7 +294,7 @@ Serial: 1000000 baud 8N1 (`BAUD` in `src/main.cpp`).
 
 | Command | Action | Reply |
 |---------|--------|-------|
-| `av` | firmware version | `0106` |
+| `av` | firmware version | `0107` |
 | `as` | pin status and transfer statistics | `VDD 4.98V, FREEZE x, RESET x, BKPT x, DSO x, GAP n, RETRIES n, DUMPUS n` |
 | `ad` | clock one NOP frame, print its raw 17-bit response (diagnostics) | `xxxxx` |
 | `a1` | drive BKPT low | |
@@ -395,8 +395,15 @@ U2 would then hold BKGD low, so any target reset would start in special
 single-chip mode. From firmware 0106, until a command other than `av` or `as`
 has run, the main loop drives BKPT low whenever FREEZE reads high, which with
 this plug happens within microseconds of the target powering up. A running
-CPU32 has FREEZE low and is left alone. What's left is the bootloader's wait
-after a DTR reset, before the firmware runs.
+CPU32 has FREEZE low and is left alone, but FREEZE can blip high while one
+powers up (a T8 MCP does), and then it starts halted; bdmtool resets into BDM
+anyway. What's left is the bootloader's wait after a DTR reset, before the
+firmware runs.
+
+From firmware 0107, after a CPU32 session (any command other than `av`, `as`
+and `h`) the adapter releases every line when target VDD drops under 1 V, so
+an ECU powered up again runs instead of starting halted on the BKPT the session
+left low. After an `h` session BKPT stays low.
 
 Addresses and data are 16 bit: `addr4`, `v2`/`v4`, `n1` = 1 digit.
 

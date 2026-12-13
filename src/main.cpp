@@ -32,18 +32,19 @@
 #include "bdm.h"
 #include "hcs12.h"
 
-#define FW_VERSION "0106"
+#define FW_VERSION "0107"
 #define BAUD 1000000 // 16 MHz AVR divides this exactly. 2 Mbaud also divides exactly but the Nano USB bridge (CDC/ACM) drops bytes there
 #define ADDON_BAUD 250000 // saabdiag expansion jack: its RS-232 driver is only specified to 250 kbps
 #define P_ADDON 9 // v2 board pulls D9 low while the saabdiag jack powers it; floats high on v1 boards and bare Nanos
 #define CMD_BUF_LEN 32
 #define VREF_MV 5000 // ADC reference = Nano 5 V rail; measure it and adjust for an exact VDD reading
 #define VDD_MIN_MV 4000 // below this a failed command blames target power (CPU32 needs 4.5 V; slack for the reference)
+#define VDD_OFF_MV 1000 // below this the target is unpowered; 3.3 V targets sit well above it
 
 static char cmd_buf[CMD_BUF_LEN];
 static uint32_t dump_us; // firmware time spent in pipelined dumps since last `as`
 static uint8_t cmd_len;
-static bool lines_claimed; // a command other than av/as has run since reset
+static char claimed_by; // group of the last command other than av/as, 0 if none since reset
 
 static bool hex2int(uint32_t *val, const char *s, uint8_t len)
 {
@@ -349,7 +350,7 @@ static uint8_t execute()
   uint8_t alen = cmd_len - 2;
 
   if (grp != 'a' || !strchr("vs", cmd))
-    lines_claimed = true;
+    claimed_by = grp;
   switch (grp)
   {
   case 'a':
@@ -507,9 +508,19 @@ void setup()
 
 void loop()
 {
+  // CPU32 target power gone: let go of BKPT, which a session leaves low, or the
+  // next power-up starts halted. The HCS12 plug wants it low, so that stays.
+  static uint32_t vdd_ms;
+  if (claimed_by && claimed_by != 'h' && millis() - vdd_ms >= 10)
+  {
+    vdd_ms = millis();
+    if (vdd_mv() < VDD_OFF_MV)
+      bdm_init();
+  }
   // With the HCS12 plug FREEZE is BKPT, which R1 holds high, and U2 then pins
-  // BKGD low: an S12 reset would come up halted. A running CPU32 has FREEZE low.
-  if (!lines_claimed && IN_BDM)
+  // BKGD low: an S12 reset would come up halted. A running CPU32 has FREEZE low,
+  // but it can blip high while the target powers up, and that catches it too.
+  if (!claimed_by && IN_BDM)
     bkpt_low();
   if (!Serial.available())
     return;
