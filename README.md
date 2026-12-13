@@ -222,6 +222,51 @@ The USB corner (D+/D- crossover, VBUS bar on the bottom, CC and V3) is laid by
 hand in `gen_v3.py`, Freerouting does the rest. Extended JLC parts: the
 ATmega328P, SN74LVC1T45, box header, USB-C socket and CH343P.
 
+### T8 pogo probe
+
+The Trionic 8 has no BDM header, only bare pads, one set for the main CPU
+and one for the MCP. Both are 2x5 at 1.27 mm pitch with the rows 4.1 mm apart.
+Pins 3 and 5 (GND) are one big pad on the main CPU and joined by a thin bridge
+on the MCP, which gives away pin 1. The main CPU runs its BDM at 3.3 V and the
+MCP at 5 V, and v2/v3 follow header pin 9 on their own. Drawings of both pad
+sets are on the [BDM Tool page](https://roffe.nu/bdmtool/).
+
+`kicad_t8probe/` is the tip PCB of a pen-style probe that holds on those pads:
+16 x 16 mm, ten P50-E2 pogo pins (0.68 mm barrel in 0.77 mm holes, 0.9 mm
+cone head) in the pad grid and a 2x5 2.54 mm pin header on the back for the
+standard BDM ribbon, pin for pin. The head is wider than the hole, so the pins
+go in tail first from the front and get soldered there (jig below). Trim the
+header's solder tails on the front so only the pogo heads reach the ECU.
+Renders in `kicad_t8probe/t8probe-renders.png`. Not built or tested.
+
+The pen body is `3d/t8probe-pen.sc` (SolidCraft, parametric), split lengthwise
+into two halves: `t8probe-pen-a.stl` with four locating pegs and
+`t8probe-pen-b.stl` with the holes (both in `t8probe-pen.step`). 90 mm long,
+a 21.4 x 19.9 mm head and an 18 x 10 mm grip. The PCB sits in a pocket at the
+tip on a 1.2 mm ledge that takes the push of the pogo pins, the IDC plug
+(17.3 x 7 mm) sits in the cavity behind it and the ribbon runs out the back
+through a 14.5 x 3.5 mm channel. A normal ready-made BDM cable drops in,
+nothing to thread or crimp. Its ribbon has to leave the plug towards the pogo
+pins, the other wall is only 0.4 mm away; if it leaves the other way, fold it
+back over the top of the plug (that's what the strain relief clip is for).
+Two zip ties between the ribs, one on the head and one on the grip, hold the
+halves together. Print the halves cut face down. `3d/t8probe-assembly.png`
+has the opened pen, a cut through the assembled probe, the jig and the steps;
+`3d/t8probe-assembly.sc` is that assembly.
+
+Soldering jig: `3d/t8probe-jig.sc` (`.stl`, `.step`), a 22.3 mm block that holds
+the probe PCB front up in a top pocket and a spare PCB from the same order in
+a side slot below it. The pins drop in tail first through both boards and
+stand on the floor, so they come out straight and with the heads 8 mm in
+front of the board (set for 16.35 mm P50 pins: `pin_len` and `protr` in the
+design). Solder them on the front, lift the board out, then fit the header.
+
+```
+python3 tools/gen_t8probe.py                  # schematic + board with the stored routing, DRC
+env REROUTE=1 python3 tools/gen_t8probe.py    # autoroute again
+python3 tools/gen_t8probe.py --fab            # gerbers, drill, BOM, CPL in kicad_t8probe/fab/
+```
+
 ## Serial protocol
 
 Serial: 1000000 baud 8N1 (`BAUD` in `src/main.cpp`). 
