@@ -9,7 +9,8 @@ Build with `make` (`make clean` to start over; both wrap PlatformIO), flash
 with `make flash` (finds a v3 board by its USB name, a Nano needs `PORT=/dev/ttyUSB0`), or take `ardubdm-*.hex`
 from a GitHub release (tag `v*`) or the rolling `nightly` pre-release (rebuilt on every
 push to master) and flash it with
-avrdude: `avrdude -c arduino -p m328pb -P /dev/ttyUSB0 -b 115200 -U flash:w:ardubdm-vX.hex`. 
+avrdude: `avrdude -c arduino -p m328p -P /dev/ttyUSB0 -b 115200 -U flash:w:ardubdm-vX.hex`
+(a v3 board without D5 takes `-c stk500v1 -F` instead, see below).
 
 ## Wiring
 
@@ -163,8 +164,9 @@ from RESET to +5V, cathode on +5V, fixes it for any pulse length. Bench-tested
 with a 1N5817 standing in J3 pins 5 (RESET) and 2 (+5V). The board has it
 as D5 (1N4148WS) since 2026-11-30, boards from the first order don't. With
 optiboot on it the firmware updates over USB (bdmtool's Firmware menu, `make flash`,
-or avrdude `-c stk500v1 -F -b 115200`). Not `-c arduino`: since avrdude 7.1 it lets go
-of DTR 100 us after asserting it, which locks a board without D5 up. PB1 floats, so the
+or avrdude `-c stk500v1 -F -b 115200`). Not `-c arduino` on a board without D5: since avrdude 7.1
+it lets go of DTR 100 us after asserting it, which locks the board up. With D5 (or a 1N4148
+from J3 pin 5 to pin 2, band on pin 2) `-c arduino` works and reads the signature. PB1 floats, so the
 firmware runs at 1 Mbaud. DSR and CTS are tied low (always ready): they carry
 ground from the chip's exposed pad out to the pour.
 
@@ -449,6 +451,20 @@ On a Trionic 5.5 with two AMD 28F010 chips (2026-09-13):
 read, chip ID, and the 28F010 RAM driver (`driver/am28prog.s`) verified: erase,
 write and verify of the 256 KB image takes 33 s with bdmtool, with the ECU fed
 15V. Not yet verified: the PCB.
+
+On a Trionic 8 main CPU (MC68377, BDM at 3.3 V) with its flash chip removed,
+v3 board, firmware 0106 (2026-12-13): reset into BDM, NOP `0FFFF`, register
+display with the reset values, and 6 KB of random data written into the DPTRAM
+(DPTBAR `00FFF684` = `1000`, RAM at 0x100000) in 1 KB `mS` blocks and dumped
+back identical. T8 flash read and write not tested yet.
+
+On the same ECU's MCP (MC68F375, BDM at 5 V): reset into BDM, SFC/DFC set to 5,
+clock and CMFI mapped with the first half of bdmtool's T8 MCP prep (SYNCR
+`D080`, CMFIMCR `C800`, base 0, CMFIMCR `4800`), and the 256 KB flash dumped
+twice with identical results, 3.7 s per read. bdmtool's "Trionic 8 MCP" read
+(flash plus shadow row, 0x40100 bytes) gave the same flash in 3.8 s. Writing that
+read back with bdmtool (`driver/cmfi`: erase all eight sectors, program array and
+shadow row) took 23 s, the verify passed, and the MCP ran from it after a reset.
 
 ## Quick start
 
