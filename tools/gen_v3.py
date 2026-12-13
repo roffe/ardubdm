@@ -45,7 +45,7 @@ def S(x, y): return (x + DX, y)
 main = board('main', 'ardubdm', 'ArduBDM v3: ATmega328P, isolated CPU32 BDM front end, USB-C', (X0, Y0, X1, Y1), layers=2,
              power_class=['GND', '+5V', 'VDD'], tight=(0.15, 0.5, 0.3),
              pours=[('F.Cu', 'GND', (X0, Y0, X1, Y1)), ('B.Cu', 'GND', (X0, Y0, X1, Y1))],
-             texts=[('ArduBDM v3', (X0 + X1) / 2, YM, 'B.SilkS', 2.0)],
+             texts=[('ArduBDM v3 rev B', (X0 + X1) / 2, YM, 'B.SilkS', 2.0)],
              notes=['Every BDM line goes through a dual supply translator (VCCA = 5 V from USB, VCCB = target VDD on header pin 9). With either supply at 0 V both its ports are high impedance: the adapter cannot feed an ECU that is off and an ECU cannot feed the adapter.',
                     'DSI turns round with FREEZE: driven only while the target is in BDM, released for IFETCH when it runs. BKPT is always driven, high while the MCU resets or is unprogrammed (R1).',
                     'DS (1) and BERR (2) are not connected: no CPU32 BDM tool uses them.',
@@ -127,6 +127,7 @@ for y, ref, col, k, r, name in [(1.5, 'D1', 'green', 'USB_ACT', 'R14', 'USB'), (
 # BDM next to FREEZE_A's pull-down, lit while the target is halted
 R('1k', 'FREEZE_A', 'LED_BDM', ref='R18', at=(AX, 6.6))
 LED('red', 'LED_BDM', 'GND', ref='D4', at=(AX, 4.6))
+main.texts.append(('BDM', AX + 2.3, 5.5, 'F.SilkS', 0.7, 90))   # between D4 and the BKPT_A via
 
 # 3D models (file, offset mm with y up, rotation deg) the library footprints lack; None takes the model off.
 # J2 is JLC's own model of C165948, fitted on its pegs and shell legs. KiCad has no WCH QFN model: one with the same land stands in.

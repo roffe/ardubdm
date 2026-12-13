@@ -162,7 +162,8 @@ instead of booting (60 ms fails, 80 ms works). bdmtool 3.0.13 and older pulse
 10 V when DTR is released (the 328P has no clamp diode on RESET): a diode
 from RESET to +5V, cathode on +5V, fixes it for any pulse length. Bench-tested
 with a 1N5817 standing in J3 pins 5 (RESET) and 2 (+5V). The board has it
-as D5 (1N4148WS) since 2026-11-30, boards from the first order don't. With
+as D5 (1N4148WS) since 2026-11-30 and says "rev B" on the back; boards from
+the first order (just "ArduBDM v3") don't. With
 optiboot on it the firmware updates over USB (bdmtool's Firmware menu, `make flash`,
 or avrdude `-c stk500v1 -F -b 115200`). Not `-c arduino` on a board without D5: since avrdude 7.1
 it lets go of DTR 100 us after asserting it, which locks the board up. With D5 (or a 1N4148
@@ -174,7 +175,7 @@ ground from the chip's exposed pad out to the pour.
 |-----|----------|
 | USB (green) | the host has configured the CH343P (its ACT# pin) |
 | RX, TX | the UART line is low, so they flicker with traffic. Straight on the lines, no firmware involved |
-| BDM (red, next to the translators, no label) | FREEZE is high: the target is halted in background mode |
+| BDM (red, next to the translators; labelled on rev B) | FREEZE is high: the target is halted in background mode |
 
 S1 resets the MCU, not the ECU (`cR`/`cs` do that).
 

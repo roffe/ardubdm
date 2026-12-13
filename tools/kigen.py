@@ -355,8 +355,9 @@ def build_pcb(b, outdir, fplib, route=True, freerouting=None, passes='60', route
         lib, name = d.split(':') if ':' in d else ('MountingHole', 'MountingHole_' + d)     # a size from KiCad's MountingHole library, or lib:footprint
         fp = pcbnew.FootprintLoad(fplib if lib == LIB else FPDIR + lib + '.pretty', name); fp.SetReference('H%d' % (i + 1)); fp.SetValue(name)
         fp.SetFPIDAsString('%s:%s' % (lib, name)); fp.SetPosition(mmv(x, y)); fp.Reference().SetVisible(False); fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES); brd.Add(fp)
-    for txt, x, y, layer, sz in b.texts:
+    for txt, x, y, layer, sz, *rot in b.texts:
         t = pcbnew.PCB_TEXT(brd); t.SetText(txt); t.SetLayer({'F.SilkS': pcbnew.F_SilkS, 'B.SilkS': pcbnew.B_SilkS, 'F.Cu': pcbnew.F_Cu, 'B.Cu': pcbnew.B_Cu}[layer]); t.SetPosition(mmv(x, y)); t.SetTextSize(mmv(sz, sz)); t.SetTextThickness(pcbnew.FromMM(sz * 0.15))
+        if rot: t.SetTextAngleDegrees(rot[0])
         if layer.startswith('B.'): t.SetMirrored(True)
         brd.Add(t)
     e = pcbnew.PCB_SHAPE(brd); e.SetShape(pcbnew.SHAPE_T_RECT); e.SetStart(mmv(b.x0, b.y0)); e.SetEnd(mmv(b.x1, b.y1)); e.SetLayer(pcbnew.Edge_Cuts); e.SetWidth(pcbnew.FromMM(0.1)); brd.Add(e)
