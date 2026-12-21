@@ -163,7 +163,8 @@ instead of booting (60 ms fails, 80 ms works). bdmtool 3.0.13 and older pulse
 from RESET to +5V, cathode on +5V, fixes it for any pulse length. Bench-tested
 with a 1N5817 standing in J3 pins 5 (RESET) and 2 (+5V). The board has it
 as D5 (1N4148WS) since 2026-11-30 and says "rev B" on the back; boards from
-the first order (just "ArduBDM v3") don't. With
+the first order (just "ArduBDM v3") don't. On rev B boards DTR pulses of 0.1
+to 100 ms all boot and `avrdude -c arduino` syncs every time. With
 optiboot on it the firmware updates over USB (bdmtool's Firmware menu, `make flash`,
 or avrdude `-c stk500v1 -F -b 115200`). Not `-c arduino` on a board without D5: since avrdude 7.1
 it lets go of DTR 100 us after asserting it, which locks the board up. With D5 (or a 1N4148
@@ -192,8 +193,9 @@ After that the firmware goes in over USB like on a Nano.
 Boards fresh from JLC in one go: put ArduinoISP on an Uno (Arduino IDE,
 File > Examples > ArduinoISP), wire it to J3 but leave the Uno's 5V off pin
 2, plug in the board's USB-C and run `tools/factory.py` (`make firmware`
-first). It burns the fuses above, optiboot and the firmware through the Uno,
-writes the USB strings (below, needs the udev rule) and checks that the
+first). It burns the fuses above and optiboot through the Uno, puts the
+firmware in over the board's USB-C at 115200 (needs D5, so rev B on), writes
+the USB strings (below, needs the udev rule) and checks that the
 firmware answers `av`. One board per run, `--isp PORT` if it doesn't find the
 Uno. The board has to run on its own USB: fed from the Uno through a hand-held
 probe, its 10 uF charging off the Uno's 5V knocks the Uno off USB every few
