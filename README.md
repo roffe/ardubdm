@@ -265,7 +265,7 @@ Soldering jig: `3d/t8probe-jig.sc` (`.stl`, `.step`), a 22.3 mm block that holds
 the probe PCB front up in a top pocket and a spare PCB from the same order in
 a side slot below it. The pins drop in tail first through both boards and
 stand on the floor, so they come out straight and with the heads 8 mm in
-front of the board (set for 16.35 mm P50 pins: `pin_len` and `protr` in the
+front of the board (set for 16.55 mm PA50-E2 pins: `pin_len` and `protr` in the
 design). Solder them on the front, lift the board out, then fit the header.
 
 ```
