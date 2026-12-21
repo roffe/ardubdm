@@ -362,10 +362,10 @@ def build_pcb(b, outdir, fplib, route=True, freerouting=None, passes='60', route
         brd.Add(t)
     e = pcbnew.PCB_SHAPE(brd); e.SetShape(pcbnew.SHAPE_T_RECT); e.SetStart(mmv(b.x0, b.y0)); e.SetEnd(mmv(b.x1, b.y1)); e.SetLayer(pcbnew.Edge_Cuts); e.SetWidth(pcbnew.FromMM(0.1)); brd.Add(e)
     def poly(r): return [(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])] if isinstance(r[0], (int, float)) else list(r)
-    def add_zone(layer, n, r, name, thermal=False):
+    def add_zone(layer, n, r, name, conn=pcbnew.ZONE_CONNECTION_FULL):
         z = pcbnew.ZONE(brd); z.SetLayer(LAYER[layer]); z.SetNet(net(n)); o = z.Outline(); o.NewOutline()
         for x, y in poly(r): o.Append(pcbnew.FromMM(x), pcbnew.FromMM(y))
-        z.SetZoneName(name); z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL if thermal else pcbnew.ZONE_CONNECTION_FULL)
+        z.SetZoneName(name); z.SetPadConnection(conn)
         z.SetMinThickness(pcbnew.FromMM(0.2)); z.SetLocalClearance(pcbnew.FromMM(0.2)); z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS); brd.Add(z); return z
     for i, (layer, n, r) in enumerate(b.planes): add_zone(layer, n, r, '%s_%s' % (n, layer)).SetAssignedPriority(i)
     for i, (layer, r) in enumerate([(None, r) for r in b.keepouts] + b.no_tracks):
@@ -577,7 +577,7 @@ def build_pcb(b, outdir, fplib, route=True, freerouting=None, passes='60', route
             layers = {t.GetLayer() for t in tracks_of() if near(v.GetPosition(), t.GetStart()) or near(v.GetPosition(), t.GetEnd())}
             layers |= {player(pad) for pad, n in smd if n == v.GetNetname() and pad.HitTest(v.GetPosition())}
             if len(layers) < 2 and v.GetNetname() not in PLANE: brd.Remove(v)
-    for i, (layer, n, r) in enumerate(b.pours if stored and not local else []): add_zone(layer, n, r, '%s_pour_%s' % (n, layer)).SetAssignedPriority(i)
+    for i, (layer, n, r) in enumerate(b.pours if stored and not local else []): add_zone(layer, n, r, '%s_pour_%s' % (n, layer), pcbnew.ZONE_CONNECTION_THT_THERMAL).SetAssignedPriority(i)
     pcbnew.ZONE_FILLER(brd).Fill(brd.Zones()); filled[0] = True
     pcbnew.SaveBoard(path, brd)
     print('%s routed: %d track segments, %d vias' % (b.key, len(tracks_of()), len(vias_of())))
@@ -591,7 +591,7 @@ def add_pours(b, path):
     for i, (layer, n, r) in enumerate(b.pours):
         z = pcbnew.ZONE(brd); z.SetLayer(LAYER[layer]); z.SetNet(brd.FindNet(n)); o = z.Outline(); o.NewOutline()
         for x, y in ([(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])] if isinstance(r[0], (int, float)) else r): o.Append(pcbnew.FromMM(x), pcbnew.FromMM(y))
-        z.SetZoneName('%s_pour_%s' % (n, layer)); z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL); z.SetMinThickness(pcbnew.FromMM(0.2)); z.SetLocalClearance(pcbnew.FromMM(0.2))
+        z.SetZoneName('%s_pour_%s' % (n, layer)); z.SetPadConnection(pcbnew.ZONE_CONNECTION_THT_THERMAL); z.SetMinThickness(pcbnew.FromMM(0.2)); z.SetLocalClearance(pcbnew.FromMM(0.2))
         z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS); z.SetAssignedPriority(i); brd.Add(z)
     pcbnew.ZONE_FILLER(brd).Fill(brd.Zones()); pcbnew.SaveBoard(path, brd)
 
