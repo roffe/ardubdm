@@ -9,7 +9,7 @@
 The old EEPROM is saved to ch343-<serial>.bin before the first write. The
 chip's own serial number is written into the serial string so it survives.
 New strings show after the board is replugged. Needs write access to the USB
-device node (udev rule in the README).
+device node (udev rule in docs/board-v3.md).
 
 Protocol and layout from WCH's libch343 (ch343ser_linux, ch34x_cfg_*).
 """
@@ -93,7 +93,7 @@ def main():
         devs = [d for d in usb.core.find(find_all=True, idVendor=VID, idProduct=PID)
                 if not a.serial or d.serial_number == a.serial]
     except ValueError:
-        sys.exit("can't open the CH343P's USB device, install the udev rule (README) and replug")
+        sys.exit("can't open the CH343P's USB device, install the udev rule (docs/board-v3.md) and replug")
     if not devs:
         sys.exit("no CH343P (1a86:55d3) found")
     for dev in devs:

@@ -184,7 +184,7 @@ uint32_t bdm_nop() { bdm_clk(BDM_NOP); return bdm_response; }
 // Run from addr (0 = current PC) and wait up to ms for the target to come
 // back into BDM (BGND instruction or breakpoint). FREEZE must then hold for
 // 200 us: Just4Trionic notes T5 boards flicker it while the CPU runs.
-// Returns D0 through *d0 (unreliable on some targets, see README).
+// Returns D0 through *d0 (unreliable on some targets, see docs/flash-drivers.md).
 uint8_t run_wait(uint32_t addr, uint16_t ms, uint32_t *d0)
 {
     if (run_chip(addr) != TERM_OK) return TERM_ERR;

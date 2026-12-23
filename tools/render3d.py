@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""render3d.py [kicad_dir]: 3D renders of a board with every part on it, into that folder (kicad_v2/ by default, the README shows them).
+"""render3d.py [kicad_dir]: 3D renders of a board with every part on it, into that folder (kicad_v2/ by default, docs/ shows them).
 
 The board file is left alone: the models v2's footprints lack are added to a temporary copy. The PJ-320A jack is JLCPCB's
 own model from the EasyEDA library (fetched once into kicad_v2/ardubdm.3dshapes), everything else comes from KiCad's library.
