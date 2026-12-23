@@ -45,7 +45,7 @@ def S(x, y): return (x + DX, y)
 main = board('main', 'ardubdm', 'ArduBDM v3: ATmega328P, isolated CPU32 BDM front end, USB-C', (X0, Y0, X1, Y1), layers=2,
              power_class=['GND', '+5V', 'VDD'], tight=(0.15, 0.5, 0.3),
              pours=[('F.Cu', 'GND', (X0, Y0, X1, Y1)), ('B.Cu', 'GND', (X0, Y0, X1, Y1))],
-             texts=[('ArduBDM v3 rev B', (X0 + X1) / 2, YM, 'B.SilkS', 2.0)],
+             texts=[('ArduBDM v3 rev C', (X0 + X1) / 2, YM, 'B.SilkS', 2.0)],
              notes=['Every BDM line goes through a dual supply translator (VCCA = 5 V from USB, VCCB = target VDD on header pin 9). With either supply at 0 V both its ports are high impedance: the adapter cannot feed an ECU that is off and an ECU cannot feed the adapter.',
                     'DSI turns round with FREEZE: driven only while the target is in BDM, released for IFETCH when it runs. BKPT is always driven, high while the MCU resets or is unprogrammed (R1).',
                     'DS (1) and BERR (2) are not connected: no CPU32 BDM tool uses them.',

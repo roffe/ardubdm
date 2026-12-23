@@ -150,7 +150,9 @@ have names, not numbers). The box header's key faces the MCU, like v1.
 the saabdiag jack: USB-C on the left edge, a CH343P USB-UART, a reset button
 and LED's. 65.5 x 22.6 mm, two layers, every part from JLC except the ISP
 header. Built and tested 2026-11-30: T7 read, write and verify, T5.5 read and
-flash with verify.
+flash with verify. Rev C gives the through-hole pads thermal reliefs in the
+GND pours: on rev A and B the USB-C shell legs sit in solid copper on both
+layers, and the rev B batch came back with them badly soldered.
 
 The CH343P is a class CDC device, so it needs no driver on Windows 10+, macOS
 or Linux, and it has no latency timer, so short replies come back at once (an
@@ -162,7 +164,7 @@ instead of booting (60 ms fails, 80 ms works). bdmtool 3.0.13 and older pulse
 10 V when DTR is released (the 328P has no clamp diode on RESET): a diode
 from RESET to +5V, cathode on +5V, fixes it for any pulse length. Bench-tested
 with a 1N5817 standing in J3 pins 5 (RESET) and 2 (+5V). The board has it
-as D5 (1N4148WS) since 2026-11-30 and says "rev B" on the back; boards from
+as D5 (1N4148WS) since 2026-11-30 and says "rev B" or "rev C" on the back; boards from
 the first order (just "ArduBDM v3") don't. On rev B boards DTR pulses of 0.1
 to 100 ms all boot and `avrdude -c arduino` syncs every time. With
 optiboot on it the firmware updates over USB (bdmtool's Firmware menu, `make flash`,
@@ -176,7 +178,7 @@ ground from the chip's exposed pad out to the pour.
 |-----|----------|
 | USB (green) | the host has configured the CH343P (its ACT# pin) |
 | RX, TX | the UART line is low, so they flicker with traffic. Straight on the lines, no firmware involved |
-| BDM (red, next to the translators; labelled on rev B) | FREEZE is high: the target is halted in background mode |
+| BDM (red, next to the translators; labelled from rev B) | FREEZE is high: the target is halted in background mode |
 
 S1 resets the MCU, not the ECU (`cR`/`cs` do that).
 
