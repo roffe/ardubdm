@@ -40,8 +40,9 @@ BDM header (top view, pin 1 marked on the ECU board):
  9 VDD    10 DSO
 ```
 
-Connecting the cable to an ECU: the T7 carries the full standard 2x5 header,
-so the plug goes on 1:1 with the red stripe at pin 1. The T5 has a 2x4 header
+Connecting the cable to an ECU: neither ECU comes with the header fitted, so
+solder one in. The T7 has holes for the full standard 2x5 header, so the plug
+goes on 1:1 with the red stripe at pin 1. The T5 has holes for a 2x4 header
 without pins 1 (DS) and 2 (BERR): plug holes 1 and 2, the column at the red
 stripe, stay empty and holes 3-10 go on the pins. The two ECUs are rotated
 relative to each other. bdmtool's README, "Connecting", has the details. On
