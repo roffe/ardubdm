@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Test the SRAM of a Trionic 7 with the 256 KB mod (two 628128) over an ArduBDM.
 
-    tools/t7ramtest.py [-p PORT]
+    tools/t7ramtest.py [-p PORT]                 wiring and data, 30 s
+    tools/t7ramtest.py [-p PORT] --stress [N]    the same, then N stress loops
 
 Resets the ECU into BDM, opens the SRAM chip selects to 256 KB at F00000,
 checks every data and address line on each chip, then fills and reads back all
@@ -9,10 +10,14 @@ checks every data and address line on each chip, then fills and reads back all
 the address check on A16 and A17. Pin numbers are the 628128's, for CPU A1 on
 the chip's A0 and D0/D8 on its I/O 0.
 
+--stress lets the ECU's own CPU work the RAM at full bus speed from its on-chip
+RAM (driver/t7ram.s): a march test with five patterns, random longs, byte
+writes and a retention pause. It plants errors first and must find them.
+
 RAM contents are lost. The flash write strobe (CS1) stays off, so the flash
 can't change. The ECU is left halted: switch it off and on afterwards.
 """
-import argparse, random, sys
+import argparse, os, random, struct, sys, time
 import bdmcmd
 
 BASE, SIZE = 0xF00000, 0x40000
@@ -128,6 +133,88 @@ def fill_test(p, data):
     return faults
 
 
+CODE = 0x100000  # on-chip TPU RAM
+MARCH, FILL, RWRITE, RCHECK, BYTES = (CODE + 4 * i for i in range(5))
+WORDS, LAST = SIZE // 2, BASE + SIZE - 2
+PAUSE = 5  # s
+
+
+def call(p, entry, count, start=BASE, step=2, expect=0, write=0, flash=0):
+    """Run one entry of t7ram.s, return (bad reads, wrong bits, first and last bad address)."""
+    regs = {1: count, 2: expect, 3: write, 4: 0, 5: 0, 8: start, 9: step & 0xFFFFFFFF, 10: 0, 11: 0, 12: flash}
+    for n, v in regs.items():
+        cmd(p, "rA%02X%08X" % (n, v))
+    cmd(p, "cw%08X7530" % entry, reply=10)
+    return struct.unpack(">4I", cmd(p, "mD%08X0010" % (CODE + call.result), reply=16))
+
+
+def lcg(seed, n):
+    for _ in range(n):
+        seed = (seed * 69069 + 1) & 0xFFFFFFFF
+    return seed
+
+
+def stress(p, loops):
+    code = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../driver/t7ram.bin"), "rb").read()
+    call.result = len(code) - 16
+    p.timeout = 35
+    cmd(p, "mW00FFFB041000")  # RAMBAR: TPU RAM at CODE
+    cmd(p, "mW00FFFB000000")
+    cmd(p, "rW0B00002700")    # interrupts off
+    cmd(p, "mS%08X%04X" % (CODE, len(code)), code)
+    if cmd(p, "mD%08X%04X" % (CODE, len(code)), reply=len(code)) != code:
+        sys.exit("the test program did not load into the on-chip RAM")
+
+    call(p, FILL, WORDS, write=0x5555)
+    cmd(p, "mW00F2A5A45755")
+    got = call(p, MARCH, WORDS, expect=0x5555, write=0xAAAA)
+    if got != (1, 0x0200, 0xF2A5A4, 0xF2A5A4):
+        sys.exit("march test missed the planted error: %X %X %X %X" % got)
+    call(p, RWRITE, SIZE // 4, expect=1)
+    if int.from_bytes(cmd(p, "mD%08X0004" % (LAST - 2), reply=4), "big") != lcg(1, SIZE // 4):
+        sys.exit("random fill did not reach the last long")
+    old = cmd(p, "mD00F3C3C30001", reply=1)[0]
+    cmd(p, "mB00F3C3C3%02X" % (old ^ 0x10))
+    got = call(p, RCHECK, SIZE // 4, expect=1)
+    if got[0] != 1 or got[1] & 0xFFFF != 0x0010 or got[2:] != (0xF3C3C0, 0xF3C3C0):
+        sys.exit("random test missed the planted error: %X %X %X %X" % got)
+    print("planted errors: found")
+
+    ok = True
+
+    def check(name, got):
+        nonlocal ok
+        if got[0]:
+            ok = False
+            print("  FAIL %s: %d bad reads, %06X to %06X, wrong bits %04X (D15-D0)"
+                  % (name, got[0], got[2], got[3], got[1] & 0xFFFF))
+
+    for loop in range(1, loops + 1):
+        t0 = time.time()
+        for v in (0x0000, 0x5555, 0x3333, 0x0F0F, 0x00FF):
+            inv = v ^ 0xFFFF
+            call(p, FILL, WORDS, write=v)
+            for start, step, flash in ((BASE, 2, 0), (LAST, -2, 4)):
+                for a, b in ((v, inv), (inv, v)):
+                    check("march %04X to %04X %s" % (a, b, "up" if step > 0 else "down"),
+                          call(p, MARCH, WORDS, start, step, a, b, flash))
+        for i in range(8):
+            seed = loop * 1000003 + i * 7919
+            call(p, RWRITE, SIZE // 4, expect=seed)
+            check("random %d" % seed, call(p, RCHECK, SIZE // 4, expect=seed))
+        for odd in (0, 1):
+            call(p, FILL, WORDS, write=0x5A5A)
+            call(p, BYTES, WORDS, BASE + odd, write=0xA5)
+            v = 0x5AA5 if odd else 0xA55A
+            check("byte writes, %s addresses" % ("odd" if odd else "even"), call(p, MARCH, WORDS, expect=v, write=v))
+        for v in (0x5555, 0xAAAA):
+            call(p, FILL, WORDS, write=v)
+            time.sleep(PAUSE)
+            check("%04X held for %d s" % (v, PAUSE), call(p, MARCH, WORDS, expect=v, write=v, flash=4))
+        print("stress loop %d of %d: %s, %.0f s" % (loop, loops, "no errors so far" if ok else "FAIL", time.time() - t0), flush=True)
+    return ok
+
+
 def run(p):
     setup(p)
     print("ECU halted, SRAM chip selects open to 256 KB")
@@ -150,7 +237,12 @@ def run(p):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-p", "--port", help="serial port (default: the first v3 ArduBDM)")
-    ok = run(bdmcmd.open_port(ap.parse_args().port))
+    ap.add_argument("--stress", metavar="N", type=int, nargs="?", const=1, default=0, help="stress loops (default 1)")
+    a = ap.parse_args()
+    p = bdmcmd.open_port(a.port)
+    ok = run(p)
+    if ok and a.stress:
+        ok = stress(p, a.stress)
     print("PASS, all 256 KB works" if ok else "FAIL")
     print("Switch the ECU off and on before using it, its RAM is full of test data")
     sys.exit(not ok)

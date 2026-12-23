@@ -517,6 +517,12 @@ RAM contents are lost, the flash is not touched. Bench-run 2026-12-23 on a
 modded T7: found nine open pins on one chip, passes after resoldering.
 `tools/test_t7ramtest.py` runs it against a simulated ECU.
 
+`--stress N` adds N loops, about 30 s each, where the ECU's CPU works the RAM
+itself at full bus speed (`driver/t7ram.s`, run from the on-chip RAM): a march
+test with five patterns, random longs, byte writes and a 5 s retention pause. It
+plants two errors first and stops if it doesn't find them. The simulated ECU
+doesn't cover this part.
+
 The T7's SRAM is off after a reset into BDM: besides the chip selects it needs
 the ADC module on (`mW00FFF7000000`) and PORTADA bit 12 high (`mW00FFF7061000`).
 
