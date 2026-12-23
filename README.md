@@ -507,6 +507,17 @@ ml00000000    -> first long of the vector table
 cr00000000    -> resume
 ```
 
+`tools/t7ramtest.py` tests the SRAM of a T7 that has the 256 KB mod (two
+628128 in place of the 32K x 8 chips). It opens the SRAM chip selects to
+256 KB, checks every data and address line per chip and reads back all 256 KB
+twice, in about 30 s. A bad joint is reported by chip, line and pin number. The
+RAM contents are lost, the flash is not touched. Bench-run 2026-12-23 on a
+modded T7: found nine open pins on one chip, passes after resoldering.
+`tools/test_t7ramtest.py` runs it against a simulated ECU.
+
+The T7's SRAM is off after a reset into BDM: besides the chip selects it needs
+the ADC module on (`mW00FFF7000000`) and PORTADA bit 12 high (`mW00FFF7061000`).
+
 ## Throughput
 
 At 1 Mbaud the link moves 4 bytes in 40 us and BDM needs about 44 us per long
