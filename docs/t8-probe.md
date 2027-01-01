@@ -15,7 +15,14 @@ cone head) in the pad grid and a 2x5 2.54 mm pin header on the back for the
 standard BDM ribbon, pin for pin. The head is wider than the hole, so the pins
 go in tail first from the front and get soldered there (jig below). Trim the
 header's solder tails on the front so only the pogo heads reach the ECU.
-Renders in `kicad_t8probe/t8probe-renders.png`. Not built or tested.
+Renders in `kicad_t8probe/t8probe-renders.png`. Four are built, and all four
+read the same main CPU flash from a T8, checksums valid. The MCP pads work too,
+one good read so far.
+
+A 2x5 IDC box header fits the same holes: notch towards the board edge, away
+from the pogo pins, pin 1 on the square pad. The box is about 20.4 x 8.9 mm, so
+it hangs over the 16 mm board by 2.2 mm on each side and 0.7 mm at the notch,
+and it does not fit the pen body below, which is made for a bare pin header.
 
 ## Pen body
 

@@ -2,9 +2,8 @@
 
 ![ArduBDM](ardubdm.jpg)
 
-A small adapter that reads and writes ECU's over BDM: Trionic 5, Trionic 7, the
-Trionic 8 MCP, and Saab modules with an HCS12. The Trionic 8 main CPU answers
-too, but reading and writing its flash isn't tested yet. It's an ATmega328P
+A small adapter that reads and writes ECU's over BDM: Trionic 5, Trionic 7,
+Trionic 8 (main CPU and MCP), and Saab modules with an HCS12. It's an ATmega328P
 driven over the serial port.
 
 Most people want [BDM Tool](https://github.com/roffe/bdmtool), the program that
@@ -17,7 +16,7 @@ runs it. This repo is the firmware, the boards and the serial protocol.
 | [v1](docs/board-v1.md) | a hat for an Arduino Nano, just the BDM header |
 | [v2](docs/board-v2.md) | addon for the saabdiag, no USB. Not built or tested yet |
 | [v3](docs/board-v3.md) | everything on one board with USB-C, protected against a powered off ECU |
-| [T8 pogo probe](docs/t8-probe.md) | pen for the bare BDM pads on a Trionic 8. Not built or tested yet |
+| [T8 pogo probe](docs/t8-probe.md) | pen for the bare BDM pads on a Trionic 8. |
 
 A bare Nano wired as below works too.
 
