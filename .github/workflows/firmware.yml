@@ -53,5 +53,6 @@ jobs:
     uses: roffe/discord-announce/.github/workflows/announce.yml@master
     with:
       name: ArduBDM firmware
+      whatsnew: WHATSNEW.md
     secrets:
       webhook: ${{ secrets.DISCORD_WEBHOOK }}
