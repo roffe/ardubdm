@@ -58,4 +58,5 @@ design). Solder them on the front, lift the board out, then fit the header.
 python3 tools/gen_t8probe.py                  # schematic + board with the stored routing, DRC
 env REROUTE=1 python3 tools/gen_t8probe.py    # autoroute again
 python3 tools/gen_t8probe.py --fab            # gerbers, drill, BOM, CPL in kicad_t8probe/fab/
+python3 tools/gen_t8probe.py --render         # kicad_t8probe/t8probe-renders.png
 ```

@@ -11,8 +11,9 @@ A 2x5 2.54 mm pin header on top takes the standard BDM ribbon, pin for pin.
   python3 tools/gen_t8probe.py                + the stored routing put back, DRC
   env REROUTE=1 python3 tools/gen_t8probe.py  autoroute again
   ... --fab                                   also gerbers, drill, BOM and CPL in kicad_t8probe/fab/
+  python3 tools/gen_t8probe.py --render       only t8probe-renders.png, from the board as it is
 """
-import json, os, subprocess, sys
+import json, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kigen as K, finish
 from kigen import P, block, board
@@ -73,6 +74,37 @@ P('Connector_Generic:Conn_02x05_Odd_Even', 'P50 pogo', NETS, fp, ref='J1', at=(X
 P('Connector_Generic:Conn_02x05_Odd_Even', 'BDM', NETS, 'Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical',
   ref='J2', rot=90, at=(XC - 2 * 2.54, 13.5), origin=True)
 
+PIN_HEADER = 'Connector_PinHeader_2.54mm.3dshapes/PinHeader_2x05_P2.54mm_Vertical.step'
+BOX_HEADER = 'Connector_IDC.3dshapes/IDC-Header_2x05_P2.54mm_Vertical.step'
+
+def show_box_header(path):
+    """J2 keeps the pin header's silkscreen (the box is longer than the board) but is shown as the box header; same holes, same pin 1."""
+    text = open(path).read()
+    assert text.count(PIN_HEADER) == 1
+    open(path, 'w').write(text.replace(PIN_HEADER, BOX_HEADER))
+
+VIEWS = [('Back: notch at the board edge', ['--side', 'top', '--perspective', '--rotate', '-55,0,-30', '--zoom', '0.45']),
+         ('Back, straight on: pin 1 bottom left', ['--side', 'top', '--zoom', '0.6']),
+         ('Front (pogo heads, faces the ECU)', ['--side', 'bottom', '--perspective', '--rotate', '-55,0,30', '--zoom', '0.45']),
+         ('Side: heads stick out about 8 mm', ['--side', 'front', '--perspective', '--zoom', '0.5'])]
+
+def render(path, out):
+    from PIL import Image, ImageDraw, ImageFont
+    env = {k: v for k, v in os.environ.items() if k not in ('DISPLAY', 'WAYLAND_DISPLAY')}
+    font = ImageFont.truetype('/usr/share/fonts/TTF/DejaVuSans-Bold.ttf', 30)
+    w, h, bar = 1000, 800, 50
+    sheet = Image.new('RGB', (2 * w, 2 * (h + bar)), 'white')
+    draw = ImageDraw.Draw(sheet)
+    with tempfile.TemporaryDirectory() as tmp:
+        png = os.path.join(tmp, 'view.png')
+        for i, (label, args) in enumerate(VIEWS):
+            subprocess.run(['kicad-cli', 'pcb', 'render', '--quality', 'high', '--background', 'opaque', '-w', str(w), '-h', str(h), *args, '-o', png, path],
+                           env=env, check=True, stdout=subprocess.DEVNULL)
+            x, y = i % 2 * w, i // 2 * (h + bar)
+            draw.text((x + 20, y + 8), label, fill='black', font=font)
+            sheet.paste(Image.open(png).convert('RGB'), (x, y + bar))
+    sheet.save(out)
+
 def check_design():
     use = {}
     for p in main.parts:
@@ -83,6 +115,9 @@ def check_design():
     assert not single, 'nets with one pin: %s' % single
 
 if __name__ == '__main__':
+    if '--render' in sys.argv:
+        render(os.path.join(OUT, main.proj + '.kicad_pcb'), os.path.join(OUT, main.proj + '-renders.png'))
+        sys.exit()
     check_design()
     K.write_schematic(main, OUT)
     open(os.path.join(OUT, 'fp-lib-table'), 'w').write('(fp_lib_table (version 7)\n  (lib (name "%s")(type "KiCad")(uri "${KIPRJMOD}/%s.pretty")(options "")(descr "Project footprints"))\n)\n' % (K.LIB, K.LIB))
@@ -95,6 +130,7 @@ if __name__ == '__main__':
             finish.finish(path, main)
             while subprocess.run([sys.executable, finish.__file__, 'drop_dangling', path]).returncode == 3: pass
             K.save_routes(path, routes)
+        show_box_header(path)
         K.drc(path)
         if '--fab' in sys.argv:
             K.fab(main, path, os.path.join(OUT, 'fab'), None)
